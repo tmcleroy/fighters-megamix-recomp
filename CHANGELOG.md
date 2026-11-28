@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Hotkeys for the in-game menu's options**: H (or a gamepad's Y) on an option's row asks for a key or button; while
+  playing it then steps that option (run-ahead through its frames, the shader through its list, a switch on and off;
+  Shift with a key goes back), and what it is now shows at the bottom. Keys and buttons that play the game, and the
+  menu's own, can't be one. Kept per game in settings.ini. The menu on a stood-up picture fits.
 - **The in-game menu in tabs, and a launcher that shows only what is set before the game starts.** Back, Save state,
   Load state, Slot, Reset game, Quit game and Resume stay in a row at the top; every option is under one of the tabs
   Game, Display, Sound, Online, Training, Modes, Stage, Cheats and Capture (the empty ones are hidden). LB/RB (or Q/E)
