@@ -33,10 +33,12 @@ constexpr uint32_t kOutfit = 0x060E1040;
 // How many play: 1 when the computer has the second place (1P mode, Survival), 3 for two players
 constexpr uint32_t kPlayers = 0x060E1001;
 
-// What the game has for a character: 28 bytes each at 0x06081CB8 (31 of them): the character's own stage (second
-// byte), then four 16-bit model numbers and four texture numbers, one pair for each outfit 0-3 (an outfit that
-// repeats an earlier one's pair is the same look: Tokio's 3 is his 0)
-constexpr uint32_t kCharacterTable = 0x06081CB8;
+// What the game has for a character: 28 bytes each at 0x06081CA0: four 16-bit model numbers (+0), four texture
+// numbers (+8), one pair for each outfit 0-3 (an outfit that repeats an earlier one's pair is the same look: Tokio's
+// 3 is his 0), four more files (+16: motions, moves, voices, one not known), the character's own stage (+24, a
+// 16-bit word) and its type (+26)
+constexpr uint32_t kCharacterTable = 0x06081CA0;
+constexpr int kEntryModels = 0, kEntryTextures = 8, kEntryStage = 25; // (the stage: the word's low byte)
 constexpr int kCharacterEntry = 28, kCharacters = 31;
 // The stages: 0-31 are the ones the Team battle's random pick draws from (0-15 with a wall around, 16-31 without),
 // 32 is a stage of its own. A stage is free to use when the bit of the unlock word that its entry of the table at
@@ -50,7 +52,7 @@ constexpr uint32_t kUnlocks = 0x0609FAA8;
 constexpr int kStages = 32;
 
 // The fight setter: the routine that, at the start of a fight, writes the stage (from the opponent's character,
-// the 28-byte entries of the table at 0x06081CB8, whose second byte is the stage; or, in Team battle, the next of
+// the 28-byte entries of the table at 0x06081CA0, whose byte 25 is the stage; or, in Team battle, the next of
 // the random ones it made, 0x06095B50) and the outfit of a fighter who has the other's character
 constexpr uint32_t kFightSetup = 0x06044D28;
 
@@ -173,7 +175,7 @@ void RandomStage() {
 void OpponentsOwnStage() {
     const uint8_t character = Get8(kCharacter + 1);
     if (character < kCharacters) {
-        Set8(kStage, Get8(kCharacterTable + static_cast<uint32_t>(character) * kCharacterEntry + 1));
+        Set8(kStage, Get8(kCharacterTable + static_cast<uint32_t>(character) * kCharacterEntry + kEntryStage));
     }
 }
 
@@ -191,12 +193,12 @@ void RandomComputerOutfit() {
     uint8_t outfits[4];
     int count = 0;
     for (int outfit = 0; outfit < 4; outfit++) {
-        const uint16_t model = static_cast<uint16_t>(entry[4 + outfit * 2] << 8 | entry[5 + outfit * 2]);
-        const uint16_t texture = static_cast<uint16_t>(entry[12 + outfit * 2] << 8 | entry[13 + outfit * 2]);
+        const uint16_t model = static_cast<uint16_t>(entry[kEntryModels + outfit * 2] << 8 | entry[kEntryModels + 1 + outfit * 2]);
+        const uint16_t texture = static_cast<uint16_t>(entry[kEntryTextures + outfit * 2] << 8 | entry[kEntryTextures + 1 + outfit * 2]);
         bool repeated = false;
         for (int earlier = 0; earlier < outfit; earlier++) {
-            repeated = repeated || (model == static_cast<uint16_t>(entry[4 + earlier * 2] << 8 | entry[5 + earlier * 2]) &&
-                                    texture == static_cast<uint16_t>(entry[12 + earlier * 2] << 8 | entry[13 + earlier * 2]));
+            repeated = repeated || (model == static_cast<uint16_t>(entry[kEntryModels + earlier * 2] << 8 | entry[kEntryModels + 1 + earlier * 2]) &&
+                                    texture == static_cast<uint16_t>(entry[kEntryTextures + earlier * 2] << 8 | entry[kEntryTextures + 1 + earlier * 2]));
         }
         const bool player1s = Get8(kCharacter) == character && Get8(kOutfit) == outfit;
         if (!repeated && !player1s) {
