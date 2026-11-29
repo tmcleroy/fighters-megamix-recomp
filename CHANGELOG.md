@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Widescreen: the replay clip after a round's knock-out is shown in 4:3 with black at the sides, as the game made it; the fights
+  themselves stay wide.
 - Which controller is which player: the launcher's Controllers page gives each connected gamepad Automatic, Player 1,
   Player 2 or Not used. On a Steam Deck, set its own controls to Not used and two gamepads plugged into it play each
   other. With nothing chosen, gamepads go to the players in the order they were connected, as before.

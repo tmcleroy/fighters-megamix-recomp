@@ -61,6 +61,9 @@ of the file being loaded 0x060948F0, its error byte 0x060948F4; the peripheral l
   fight's display is on NBG2 as in Fighting Vipers, but the title screen's text is on NBG2 in the same rows,
   so Fighting Vipers' split of those rows would cut the title's copyright line apart: the gauges wait for a
   "fight is on" flag (not found: the game's mode and fight state are not at Fighting Vipers' addresses).
+  The replay clip after a knock-out is found, though: 0x060695DC == 2 and 0x06080B1C == 1 for its 320 frames in
+  arcade and versus (Game::pillarbox keeps it in 4:3); the attract fights have no replay and the movie player's
+  buffers hold other data there, so both words are tested.
 
 - **Master/slave command queue** (the same scheme as Fighting Vipers): the master writes commands at
   [GBR+72] (GBR 0x060FFC00) and signals the slave by writing 0x21000000; the slave's loop is at 0x0605F464
