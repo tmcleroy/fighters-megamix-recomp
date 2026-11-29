@@ -43,6 +43,8 @@ share (file loading, CD music, the controllers) are replaced by the same C++ in 
   ([more](docs/LAUNCHER.md#run-ahead)).
 - **Unlock everything**: every character, course and extra option without playing for them, your own save kept as
   it is ([more](docs/LAUNCHER.md#unlock-everything)).
+- **Mode options**: smaller teams in Team battle, a random stage in 1P mode, Survival on other stages, and the computer
+  in its other outfits ([more](docs/LAUNCHER.md#mode-options)).
 - **Controls**: a gamepad or the keyboard for two players, every button changeable, and buttons pressed together on
   one key ([more](docs/LAUNCHER.md#controllers)).
 - **Updates** in the launcher, and a **portable mode** that keeps everything beside the program

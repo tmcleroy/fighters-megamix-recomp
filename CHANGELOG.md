@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Mode options (the Features page and the menu's Modes page): the size of a team in Team battle (8 down to 1), a
+  random stage for every fight in 1P mode, a choice of stage for Survival (Wolf's cage as before, random, or each
+  opponent's own), and the computer in a random one of its outfits in 1P mode and Survival. All off, the game is
+  exactly as before.
 - Which controller is which player: the launcher's Controllers page gives each connected gamepad Automatic, Player 1,
   Player 2 or Not used. On a Steam Deck, set its own controls to Not used and two gamepads plugged into it play each
   other. With nothing chosen, gamepads go to the players in the order they were connected, as before.
