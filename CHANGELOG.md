@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Android touch controls: a layout editor (Controls page of the menu, Edit touch
+  layout): move and resize each button and the stick, set how strong the pad shows, saved on the device. The Controllers
+  page's Menu button text says what applies on a phone.
 - Mode options (the Features page and the menu's Modes page): the size of a team in Team battle (8 down to 1), a
   random stage for every fight in 1P mode, a choice of stage for Survival (Wolf's cage as before, random, or each
   opponent's own), and the computer in a random one of its outfits in 1P mode and Survival. All off, the game is
