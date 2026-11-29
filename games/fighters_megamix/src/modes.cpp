@@ -23,7 +23,7 @@ namespace {
 // The mode being played: 1 1P (arcade), 2 Survival, 3 VS, 4 Team battle, 5 Training (0: none, as in the attract
 // mode). Written by the mode select (0x060378BC).
 constexpr uint32_t kMode = 0x060E1002;
-constexpr uint8_t kModeArcade = 1, kModeTeam = 4;
+constexpr uint8_t kModeArcade = 1, kModeSurvival = 2, kModeTeam = 4;
 // The stage the next fight is on (0-32); its music is the table 0x06082024's entry for it (the stage number times 8)
 constexpr uint32_t kStage = 0x060E1005;
 // The fighters of the fight about to start: player 1's and player 2's (the computer's, in 1P mode) character, and
@@ -68,6 +68,7 @@ constexpr int kPlaces = 8;
 
 const char *const kTeamSize = "team_size";
 const char *const kRandomStage = "random_stage";
+const char *const kSurvivalStage = "survival_stage";
 const char *const kCpuOutfits = "cpu_outfits";
 
 // What the options keep between frames (in a save state)
@@ -168,6 +169,14 @@ void RandomStage() {
     }
 }
 
+// The stage the game gives an opponent in 1P mode: its character's own
+void OpponentsOwnStage() {
+    const uint8_t character = Get8(kCharacter + 1);
+    if (character < kCharacters) {
+        Set8(kStage, Get8(kCharacterTable + static_cast<uint32_t>(character) * kCharacterEntry + 1));
+    }
+}
+
 // The computer's fighter in an outfit picked at random from the character's own (not the same as player 1's, with
 // the same character: the game keeps those apart)
 void RandomComputerOutfit() {
@@ -211,7 +220,19 @@ void ModesAfterFrame() {
         if (mode == kModeArcade && computerFights && FeatureOn(kRandomStage)) {
             RandomStage();
         }
-        if (mode == kModeArcade && computerFights && FeatureOn(kCpuOutfits)) {
+        if (mode == kModeSurvival && computerFights) {
+            switch (FeatureValue(kSurvivalStage)) {
+            case 1:
+                RandomStage();
+                break;
+            case 2:
+                OpponentsOwnStage();
+                break;
+            default:
+                break;
+            }
+        }
+        if ((mode == kModeArcade || mode == kModeSurvival) && computerFights && FeatureOn(kCpuOutfits)) {
             RandomComputerOutfit();
         }
     }
@@ -229,8 +250,12 @@ void RegisterModes() {
                              0, {"8", "7", "6", "5", "4", "3", "2", "1"}});
     game.features.push_back({kRandomStage, "Modes", "Random stage",
                              "In 1P mode every fight is on a stage picked at random, not the opponent's own."});
+    game.features.push_back({kSurvivalStage, "Modes", "Survival stage",
+                             "Where Survival mode is fought. Wolf's: the cage the game uses. Random: a new stage at every fight. "
+                             "Opponent's: each opponent's own stage, as in 1P mode.",
+                             0, {"Wolf's", "Random", "Opponent's"}});
     game.features.push_back({kCpuOutfits, "Modes", "Random CPU outfits",
-                             "In 1P mode the computer's fighter wears one of its outfits, picked at random."});
+                             "In 1P mode and Survival the computer's fighter wears one of its outfits, picked at random."});
     static const Lift lifts[] = {
         {"FightSetup", kFightSetup, 0x30, 0x186AEC94D9AFA273ull, FightSetup},
     };
