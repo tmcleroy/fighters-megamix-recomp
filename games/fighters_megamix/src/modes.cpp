@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of Fighters Megamix Recomp: https://github.com/tmcleroy/fighters-megamix-recomp
 // Fighters Megamix: options for the game's modes (the features of the category "Modes"): the size of a team in Team
-// battle. What the game does with its variables is in
+// battle, a random stage in 1P mode, the computer's other outfits. What the game does with its variables is in
 // PROGRESS.md; the addresses are named below.
 //
 // The options change the game's own variables where it reads them, at the point the game has chosen them (never a
@@ -9,6 +9,7 @@
 // chooses), so a save state, run-ahead and a replay see the same game. With every option off nothing here writes
 // anything.
 #include "game.h"
+#include "lift.h"
 #include "state.h"
 
 #include <cstdint>
@@ -22,7 +23,37 @@ namespace {
 // The mode being played: 1 1P (arcade), 2 Survival, 3 VS, 4 Team battle, 5 Training (0: none, as in the attract
 // mode). Written by the mode select (0x060378BC).
 constexpr uint32_t kMode = 0x060E1002;
-constexpr uint8_t kModeTeam = 4;
+constexpr uint8_t kModeArcade = 1, kModeTeam = 4;
+// The stage the next fight is on (0-32); its music is the table 0x06082024's entry for it (the stage number times 8)
+constexpr uint32_t kStage = 0x060E1005;
+// The fighters of the fight about to start: player 1's and player 2's (the computer's, in 1P mode) character, and
+// the outfit (0-3, as a button picks it on the character select: A, C ...) of each
+constexpr uint32_t kCharacter = 0x060E103C;
+constexpr uint32_t kOutfit = 0x060E1040;
+// How many play: 1 when the computer has the second place (1P mode, Survival), 3 for two players
+constexpr uint32_t kPlayers = 0x060E1001;
+
+// What the game has for a character: 28 bytes each at 0x06081CB8 (31 of them): the character's own stage (second
+// byte), then four 16-bit model numbers and four texture numbers, one pair for each outfit 0-3 (an outfit that
+// repeats an earlier one's pair is the same look: Tokio's 3 is his 0)
+constexpr uint32_t kCharacterTable = 0x06081CB8;
+constexpr int kCharacterEntry = 28, kCharacters = 31;
+// The stages: 0-31 are the ones the Team battle's random pick draws from (0-15 with a wall around, 16-31 without),
+// 32 is a stage of its own. A stage is free to use when the bit of the unlock word that its entry of the table at
+// 0x0608E574 names is set (the game's own test, the one a random Team battle stage goes through); a new save has
+// 0x07FF85FF
+// The game's own random numbers (a linear congruential generator, 0x0605B73C, its state at 0x060FFF3C): read, to
+// start the choices from where the game is (never advanced: the game's sequence stays as it was)
+constexpr uint32_t kRandomSeed = 0x060FFF3C;
+constexpr uint32_t kStageUnlockBit = 0x0608E574;
+constexpr uint32_t kUnlocks = 0x0609FAA8;
+constexpr int kStages = 32;
+
+// The fight setter: the routine that, at the start of a fight, writes the stage (from the opponent's character,
+// the 28-byte entries of the table at 0x06081CB8, whose second byte is the stage; or, in Team battle, the next of
+// the random ones it made, 0x06095B50) and the outfit of a fighter who has the other's character
+constexpr uint32_t kFightSetup = 0x06044D28;
+
 // Team battle: while the teams are chosen (kTeamState is 1) each player has a row of 8 places (a character each,
 // 0x20 for a place not filled), a terminator after them (0x20), and a count of the places filled. The count
 // goes up with each pick and down with each cancel; 8 means "all filled, press A for OK", 9 is "OK pressed". The
@@ -36,11 +67,14 @@ constexpr uint8_t kPlaceEmpty = 0x20;
 constexpr int kPlaces = 8;
 
 const char *const kTeamSize = "team_size";
+const char *const kRandomStage = "random_stage";
+const char *const kCpuOutfits = "cpu_outfits";
 
 // What the options keep between frames (in a save state)
 struct ModesState {
     uint8_t teamFull[2] = {0, 0}; // the count was raised to 8 by the team size option (the picks fill a smaller team)
-    uint8_t pad[6] = {};
+    uint8_t fightSetUp = 0;       // the fight setter has run since the last frame
+    uint8_t pad[5] = {};
     uint32_t random = 0x2545F491;
 };
 ModesState g_state;
@@ -112,11 +146,75 @@ void TeamSizeAfterFrame() {
     }
 }
 
+// A routine of the game's that has been reached: written down for the end of the frame, when its results are there
+bool FightSetup(Guest &) {
+    g_state.fightSetUp = 1;
+    return false; // (the game's own routine runs)
+}
+
+// A stage other than the one the game chose, picked at random from those that are free to use
+void RandomStage() {
+    const uint8_t own = Get8(kStage);
+    uint8_t free[kStages];
+    int count = 0;
+    const uint32_t unlocked = Ram32(kUnlocks);
+    for (int stage = 0; stage < kStages; stage++) {
+        if (stage != own && ((unlocked >> (Get8(kStageUnlockBit + static_cast<uint32_t>(stage)) & 31)) & 1)) {
+            free[count++] = static_cast<uint8_t>(stage);
+        }
+    }
+    if (count) {
+        Set8(kStage, free[((Random() ^ Ram32(kRandomSeed)) >> 8) % static_cast<uint32_t>(count)]);
+    }
+}
+
+// The computer's fighter in an outfit picked at random from the character's own (not the same as player 1's, with
+// the same character: the game keeps those apart)
+void RandomComputerOutfit() {
+    const uint8_t character = Get8(kCharacter + 1);
+    if (character >= kCharacters) {
+        return;
+    }
+    const uint8_t *entry = Ram(kCharacterTable + static_cast<uint32_t>(character) * kCharacterEntry);
+    if (!entry) {
+        return;
+    }
+    uint8_t outfits[4];
+    int count = 0;
+    for (int outfit = 0; outfit < 4; outfit++) {
+        const uint16_t model = static_cast<uint16_t>(entry[4 + outfit * 2] << 8 | entry[5 + outfit * 2]);
+        const uint16_t texture = static_cast<uint16_t>(entry[12 + outfit * 2] << 8 | entry[13 + outfit * 2]);
+        bool repeated = false;
+        for (int earlier = 0; earlier < outfit; earlier++) {
+            repeated = repeated || (model == static_cast<uint16_t>(entry[4 + earlier * 2] << 8 | entry[5 + earlier * 2]) &&
+                                    texture == static_cast<uint16_t>(entry[12 + earlier * 2] << 8 | entry[13 + earlier * 2]));
+        }
+        const bool player1s = Get8(kCharacter) == character && Get8(kOutfit) == outfit;
+        if (!repeated && !player1s) {
+            outfits[count++] = static_cast<uint8_t>(outfit);
+        }
+    }
+    if (count) {
+        Set8(kOutfit + 1, outfits[((Random() ^ Ram32(kRandomSeed)) >> 8) % static_cast<uint32_t>(count)]);
+    }
+}
+
 } // namespace
 
 void ModesAfterFrame() {
     Random(); // (one step a frame: when a choice is made depends on when the player got there)
     TeamSizeAfterFrame();
+    if (g_state.fightSetUp) {
+        g_state.fightSetUp = 0;
+        const bool computerFights = Get8(kPlayers) == 1;
+        const uint8_t mode = Get8(kMode);
+        if (mode == kModeArcade && computerFights && FeatureOn(kRandomStage)) {
+            RandomStage();
+        }
+        if (mode == kModeArcade && computerFights && FeatureOn(kCpuOutfits)) {
+            RandomComputerOutfit();
+        }
+    }
 }
 
 void ModesState(Archive &ar) {
@@ -129,6 +227,14 @@ void RegisterModes() {
                              "How many fighters each team has in Team battle mode: pick that many on the team screen, "
                              "then OK. The game's own is 8 against 8.",
                              0, {"8", "7", "6", "5", "4", "3", "2", "1"}});
+    game.features.push_back({kRandomStage, "Modes", "Random stage",
+                             "In 1P mode every fight is on a stage picked at random, not the opponent's own."});
+    game.features.push_back({kCpuOutfits, "Modes", "Random CPU outfits",
+                             "In 1P mode the computer's fighter wears one of its outfits, picked at random."});
+    static const Lift lifts[] = {
+        {"FightSetup", kFightSetup, 0x30, 0x186AEC94D9AFA273ull, FightSetup},
+    };
+    RegisterLifts(lifts, sizeof(lifts) / sizeof(lifts[0]));
 }
 
 } // namespace satrecomp
