@@ -125,9 +125,11 @@ same as the build without the options).
   at 0x060378BC by the mode select). 0x060E1001: 1 when the computer has the second place, 3 for two players.
 - **Fighters of a fight**: 0x060E103C / 0x060E103D player 1's / player 2's character; 0x060E1040 / 0x060E1041 their
   outfit (0-3; the character select's button picks it: A is 0, C is 1; 4 and over load forever). 0x060E1005 the stage.
-- **Characters**: 28 bytes each at 0x06081CB8 (31 of them): halfwords stage (the low byte), a type, four model numbers,
-  four texture numbers (one pair for each outfit; a pair that repeats an earlier one is the same look: Tokio's outfit 3
-  is his 0; most characters have two or three outfits, a few four), four more words for the extra pictures. All 75 distinct (character, outfit) pairs were loaded and
+- **Characters**: 28 bytes each at 0x06081CA0: halfwords four model numbers (+0), four texture numbers (+8) (one
+  pair for each outfit; a pair that repeats an earlier one is the same look: Tokio's outfit 3 is his 0; most characters
+  have two or three outfits, a few four), four more files (+16: motions, moves, voices, one not known), the stage (+24,
+  its low byte) and a type (+26). (Read from 0x06081CB8 it looks like stage first: that is the stage of one entry
+  followed by the next entry's models.) All 75 distinct (character, outfit) pairs were loaded and
   looked at.
 - **The fight setter** 0x06044D28 (r8-r13 and PR pushed first; the stage of Survival is not set here): by the mode it
   sets the stage: Survival nothing (the stage stays what Survival's start put there), Team battle the next of the list the
