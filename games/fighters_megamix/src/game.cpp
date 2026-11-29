@@ -127,6 +127,9 @@ static void RegisterSongs() {
 }
 
 void RegisterPictures(); // pictures.cpp
+void RegisterModes();    // modes.cpp
+void ModesAfterFrame();
+void ModesState(Archive &ar);
 
 // A replay clip is playing (the one after a round's knock-out, REPLAY on the screen): two words of the fight's
 // state are 2 and 1 for exactly the clip's 320 frames and nothing else (found by diffing work RAM across a
@@ -145,6 +148,7 @@ void RegisterGame() {
     RegisterSongs();
     RegisterPictures();
     RegisterUnlocks();
+    RegisterModes();
     // The stage's music is asked for again at every round (CdPlay of the track already playing); the option
     // lets it play on through the fight
     shared::MusicCarriesOn();
@@ -154,9 +158,15 @@ void RegisterGame() {
     // 0x06020CD0) and two more (0x06021F76, 0x060220E6). (The gauges stay in the middle: Fighting Vipers' way of
     // moving them out, a split of NBG2's rows, would split the title screen's text here too, which is on that
     // screen in the same rows; it needs the game's "a fight is on", not found yet.)
-    TheGame().frame = [] { shared::WidenAm2PanelLimits({0x06020BC4, 0x06020CD0, 0x06021F76, 0x060220E6}); };
+    TheGame().frame = [] {
+        shared::WidenAm2PanelLimits({0x06020BC4, 0x06020CD0, 0x06021F76, 0x060220E6});
+        ModesAfterFrame();
+    };
     TheGame().pillarbox = ReplayClip;
-    TheGame().state = [](Archive &ar) { shared::State(ar); };
+    TheGame().state = [](Archive &ar) {
+        shared::State(ar);
+        ModesState(ar);
+    };
 }
 
 } // namespace satrecomp

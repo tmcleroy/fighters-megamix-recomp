@@ -112,6 +112,56 @@ of the file being loaded 0x060948F0, its error byte 0x060948F4; the peripheral l
   Megamix's VF1, VF3, Sonic, Kids and other tracks are on neither disc.
 - `SATRECOMP_LOG_MUSIC=1` prints every track asked for.
 
+## The modes and their options (2026-11-28)
+
+Features of the category "Modes" (src/modes.cpp, issue #33): the size of a team in Team battle, a random stage in 1P
+mode, the stage of Survival, the computer's outfit. They write the game's own variables where the game has just
+chosen them: the routine that sets a fight up (0x06044D28) is noted when it runs (a lift that lets the game's own code
+go on), and the choice is written at the end of that frame, before anything loads from it. With every option off nothing
+is written (checked: the state hashes of an arcade, a Team battle and a Survival movie, 12,000 frames each, are the
+same as the build without the options).
+
+- **Mode**: 0x060E1002: 1 1P (arcade), 2 Survival, 3 VS, 4 Team battle, 5 Training (0 in the attract mode; written
+  at 0x060378BC by the mode select). 0x060E1001: 1 when the computer has the second place, 3 for two players.
+- **Fighters of a fight**: 0x060E103C / 0x060E103D player 1's / player 2's character; 0x060E1040 / 0x060E1041 their
+  outfit (0-3; the character select's button picks it: A is 0, C is 1; 4 and over load forever). 0x060E1005 the stage.
+- **Characters**: 28 bytes each at 0x06081CB8 (31 of them): halfwords stage (the low byte), a type, four model numbers,
+  four texture numbers (one pair for each outfit; a pair that repeats an earlier one is the same look: Tokio's outfit 3
+  is his 0; most characters have two or three outfits, a few four), four more words for the extra pictures. All 75 distinct (character, outfit) pairs were loaded and
+  looked at.
+- **The fight setter** 0x06044D28 (r8-r13 and PR pushed first; the stage of Survival is not set here): by the mode it
+  sets the stage: Survival nothing (the stage stays what Survival's start put there), Team battle the next of the list the
+  start made (0x06095B50, read by the index at 0x0608C33C), VS the stage of the options (0x0609FB58), 1P mode the stage of
+  the opponent's character (the entry's second byte); and an outfit that is not the other fighter's, if both have the same
+  character (0x060E1040 / 41 flipped with 1).
+- **Stages**: 0-32 all load and play (checked one at a time in Survival and 1P mode). 0-15 are the ones with a wall
+  round them (the Team battle's "With wall"), 16-31 "Without wall" (the picks of its random stage are these two
+  groups' stages, table 0x060821A0), 32 a stage of its own (not in either group). A stage is unlocked when the bit of
+  the unlock word 0x0609FAA8 that its entry of 0x0608E574 names is set (the game's own test: 0x06053110 shifts r4 left
+  by r5); the options draw from the unlocked ones of 0-31, not the one the game chose.
+- **Random numbers**: the game has a linear congruential generator (0x0605B73C, state at 0x060FFF3C: GBR+828).
+  The options only read it, mixed with a counter of their own that steps every frame (kept in the save state).
+- **Survival**: its start (0x06043094) puts the stage at 0x0609FB64 (9, Wolf's cage, in the save file's area) in
+  0x060E1005 and clears 0x06095C80; each fight after goes through the fight setter, which leaves the stage. Open
+  stages work: all of 12-31 were played as Survival (3 minutes, the player walking back the whole time) with no hang
+  or end of the run. There is no ring-out on any stage seen (a fighter who goes back and back stops at an invisible
+  wall on the open ones), so Survival does not depend on the cage. The option "Survival stage" gives Wolf's (as
+  the game), a random one at every fight, or each opponent's own.
+- **Team battle** (0x0603E000-0x06044E00): while the teams are chosen (0x06095B28 is 1) each player has 8 places
+  at 0x06095B10 (player 2's from 0x06095B19, a terminator 0x20 after each row; 0x20 is an empty place; the place the
+  count is at holds the character under the cursor), the count of places picked at 0x06095B2E (player 2's 0x06095B2F;
+  the computer's is always 8) and the outfit of each place at 0x06095BC0 (9 for each player). A pick raises the count,
+  a cancel lowers it and takes off the last; 8 is "all filled, OK?" and 9 "OK pressed" (0x060402A8 and 0x060402F0 test
+  against 8 and 7). The computer's team is made one place for each of player 1's. At OK the game counts the places
+  that are not 0x20 (0x0603EBF6): the sizes 0x06095B30 (player 1) and 0x06095BDB (player 2). The fights: the
+  winner stays and the loser's team sends the next (0x06043B28): 0x06095B35 / 0x06095B22 the index of player 1's /
+  player 2's fighter, 0x06095B26 / 0x06095B27 player 1's / player 2's wins; a team with no places left has lost
+  (the index against its size). The "Team battle size" option makes a team of N places by raising the count to 8 when
+  the Nth is picked and keeping the places past the Nth empty (including the computer's), so that the game counts N
+  places: 1 to 8 were played to the result, with player 1 winning and losing, and two players.
+- `movies/team_battle.txt`: Team battle against the computer: picks, OK, stage and life, the fights (player 1 loses
+  them). `--settings` with `team_size = 5` (3 places: the list of the choices, 8 first) plays 3 against 3.
+
 ## Open problems
 
 None known in what has been run. The SCU DSP is used only by the real BIOS's start-up (48,925 instructions),
@@ -135,6 +185,10 @@ Two toolkit faults, both in satrecomp PR 9:
 ## Debugging notes
 
 - `movies/arcade_fight.txt`: Start taps from frame 400 to the mode select, then A (arcade mode, fights).
+- A short script to make a movie: Start at 400, 440, 480, 520 (title to mode select); Down once for each row (Survival, VS, Team battle,
+  Training); A; the pad's buttons are the bits of the movie's second column (Right 0x8000, Left 0x4000, Down 0x2000, Up 0x1000,
+  Start 0x0800, A 0x0400, C 0x0200, B 0x0100). `SATRECOMP_PEEK=addr,addr` prints those longwords whenever one changes;
+  `SATRECOMP_NO_BLOCKS=1 SATRECOMP_WRITERS=lo-hi` lists who writes a range.
 - `SATRECOMP_CD_TRACE=1` lists the drive's commands on the own machine too.
 - The reference build (`make setup SATRECOMP_REFERENCE=...`, `make ref`) with
   `--bios <image> --cpu interp` and `SATRECOMP_NO_LIFTS=1` is the original game, cycle exact.
