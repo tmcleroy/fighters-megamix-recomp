@@ -31,6 +31,7 @@ strip "$STAGE/$GAME" "$STAGE/$GAME-launcher"
 LIBRA=$(shaders "$STAGE")
 cp "$LIBRA/librashader.so" "$STAGE/"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/README.md" "$STAGE/"
+cp "$ROOT/assets/icon/png/icon-256.png" "$STAGE/icon.png" # (for a .desktop file's Icon=; the windows set theirs)
 licenses "$STAGE/licenses" "$BUILD/launcher" "$DEPS/SDL3-$SDL_VERSION/LICENSE.txt"
 shader_licenses "$STAGE/licenses" "$LIBRA"
 "$ROOT/tools/release/check_archive.sh" "$STAGE"
