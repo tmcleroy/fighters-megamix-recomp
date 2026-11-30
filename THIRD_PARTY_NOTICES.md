@@ -57,6 +57,12 @@ projects publish them (each with its licence at its end), compiled unchanged int
 `satrecomp/recomp-common/launcher/src/countries.h` has their names from it. A release carries the license as
 `licenses/flag-icons-MIT.txt`.
 
+### The icon's letters (SIL Open Font License 1.1)
+
+`assets/icon/icon.py` draws the icon's letters from the outlines of an open-licence font, kept in `assets/icon/fonts/`
+with its licence: [Rubik Mono One](https://github.com/googlefonts/rubik) (Copyright 2015 The Rubik Project
+Authors). The font is used only to draw the icon; no program loads it.
+
 ## Downloaded at build time and included in release builds
 
 None of these is stored in this repository.

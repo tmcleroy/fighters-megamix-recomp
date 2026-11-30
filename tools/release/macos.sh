@@ -28,6 +28,7 @@ LIBRA=$(shaders "$APP/Contents/Resources")
 mkdir -p "$APP/Contents/Frameworks"
 cp "$LIBRA/librashader.dylib" "$APP/Contents/Frameworks/"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/README.md" "$APP/Contents/Resources/"
+cp "$ROOT/assets/icon/icon.icns" "$APP/Contents/Resources/" # (Info.plist's CFBundleIconFile)
 licenses "$APP/Contents/Resources/licenses" "$BUILD/launcher" "$DEPS/SDL3-$SDL_VERSION/LICENSE.txt"
 shader_licenses "$APP/Contents/Resources/licenses" "$LIBRA"
 for binary in "$APP/Contents/MacOS/"* "$APP/Contents/Frameworks/"*; do

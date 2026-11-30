@@ -103,6 +103,9 @@ fi
 # (Gradle's own files away from the repository: the project is the toolkit's copy, which is never changed)
 GRADLE_PROJECT="$BUILD/gradle"
 rm -rf "$GRADLE_PROJECT" && cp -R "$ROOT/satrecomp/android" "$GRADLE_PROJECT"
+# (the game's icon, assets/icon/android: its mipmaps over its tile's colour, in place of the toolkit's plain one)
+rm -f "$GRADLE_PROJECT/app/src/main/res/drawable/ic_launcher_background.xml" "$GRADLE_PROJECT/app/src/main/res/drawable/ic_launcher_foreground.xml"
+cp -R "$ROOT/assets/icon/android/." "$GRADLE_PROJECT/app/src/main/res/"
 (cd "$GRADLE_PROJECT" && ./gradlew --console=plain -q assembleRelease "$@")
 cp "$GRADLE_PROJECT/app/build/outputs/apk/release/app-release.apk" "$OUT/$APK"
 echo "wrote $OUT/$APK ($(du -h "$OUT/$APK" | cut -f1))"

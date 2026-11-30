@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **An icon**: MIX in tall arcade lettering, blue at the top turning red at the bottom, between three blue bars above and three red bars below (the two casts it mixes). On macOS, Windows, Linux and Android, on the game's window and the
+  launcher's, beside the name in the launcher's top bar and at the left of the in-game menu's top row.
 - **The in-game menu in tabs, and a launcher that shows only what is set before the game starts.** Back, Save state,
   Load state, Slot, Reset game, Quit game and Resume stay in a row at the top; every option is under one of the tabs
   Game, Display, Sound, Online, Training, Modes, Stage, Cheats and Capture (the empty ones are hidden). LB/RB (or Q/E)
