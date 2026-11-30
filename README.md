@@ -26,6 +26,9 @@ share (file loading, CD music, the controllers) are replaced by the same C++ in 
   have not been checked in it.
 - **The display your way**: sharp, whole-pixel or smooth scaling, 4:3 or square pixels, the window's size, and
   RetroArch's CRT and scanline shaders.
+- **Arcade monitors and CRT TVs**: one setting (CRT output) and the game goes full screen on the CRT in 240 lines at
+  the Saturn's exact 59.826 Hz, synced to it with a frame delay. On Windows the mode is made as the game starts with
+  Switchres, as GroovyMAME does: CRT Emudriver is all it needs.
 
 | | |
 | --- | --- |

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Arcade monitor**: a CRT of 15 kHz, a TV or an arcade monitor, set on the launcher's Settings tab (CRT output: Off,
+  TV or Arcade monitor; CRT screen: Auto, or which screen). The game goes full screen on the CRT in a mode of 240 lines
+  at the Saturn's own rate, 2560 x 240 at 59.826 Hz, made by Switchres as the game starts on Windows (CRT Emudriver,
+  no modes to install), else a mode the system lists. A 224-line picture sits in its middle and a high-resolution one
+  goes on the same lines, so the screen never changes mode for it. Synced to the screen with a frame delay, the menu
+  compact; CRT picture in the menu (Display > Arcade monitor) sets the picture's size and place on the CRT. More in
+  [docs/PICTURE.md](docs/PICTURE.md#arcade-monitor). Toolkit at satrecomp (crt-simple).
 - **An icon**: MIX in tall arcade lettering, blue at the top turning red at the bottom, between three blue bars above and three red bars below (the two casts it mixes). On macOS, Windows, Linux and Android, on the game's window and the
   launcher's, beside the name in the launcher's top bar and at the left of the in-game menu's top row.
 - **The in-game menu in tabs, and a launcher that shows only what is set before the game starts.** Back, Save state,
