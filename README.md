@@ -43,6 +43,8 @@ share (file loading, CD music, the controllers) are replaced by the same C++ in 
   ([more](docs/LAUNCHER.md#run-ahead)).
 - **Unlock everything**: every character, course and extra option without playing for them, your own save kept as
   it is ([more](docs/LAUNCHER.md#unlock-everything)).
+- **Mode options**: smaller teams in Team battle, a random stage in 1P mode, Survival on other stages, and the computer
+  in its other outfits ([more](docs/LAUNCHER.md#mode-options)).
 - **Controls**: a gamepad or the keyboard for two players, every button changeable, and buttons pressed together on
   one key ([more](docs/LAUNCHER.md#controllers)).
 - **Updates** in the launcher, and a **portable mode** that keeps everything beside the program
@@ -81,7 +83,7 @@ layout and every key.
 | --- | --- |
 | The game | Boot, title, mode select, character select and arcade fights (rounds, replay, continue, game over) run; the opening movie plays to its end and can be skipped. Seen in screenshots taken with no window, not yet played, heard or watched in a window by a person. |
 | Platforms | macOS (Apple silicon, and Intel under Rosetta), Linux x86_64 (also a Steam Machine on SteamOS) and Windows x64 (under Wine): the release downloads replay a recorded fight to the same state as the Mac. |
-| Android | ARM64 phones and tablets, Android 9 and later, with touch controls beside a gamepad's. The disc is chosen with Android's picker. Played on a Pixel 9, widescreen included, and in the Android emulator. |
+| Android | ARM64 phones and tablets, Android 9 and later, with touch controls (movable and resizable) beside a gamepad's. The disc is chosen with Android's picker. Played on a Pixel 9, widescreen included, and in the Android emulator. |
 
 [games/fighters_megamix/PROGRESS.md](games/fighters_megamix/PROGRESS.md) says what is native, what is known about
 the game, and what is still open; [docs/ROADMAP.md](docs/ROADMAP.md) has what is planned.

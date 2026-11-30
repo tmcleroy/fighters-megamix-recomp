@@ -127,12 +127,28 @@ static void RegisterSongs() {
 }
 
 void RegisterPictures(); // pictures.cpp
+void RegisterModes();    // modes.cpp
+void ModesAfterFrame();
+void ModesState(Archive &ar);
+
+// A replay clip is playing (the one after a round's knock-out, REPLAY on the screen): two words of the fight's
+// state are 2 and 1 for exactly the clip's 320 frames and nothing else (found by diffing work RAM across a
+// replay and the live fight on both sides of it; the same in arcade and versus, every replay of a run; the
+// attract fights never replay). The clip is laid out for 4:3 like the picture the game was made for, so in
+// widescreen it keeps to it, black at the sides (Game::pillarbox), where the fights themselves are wide.
+// (Both words are other things in other screens: the movie player's buffers hold them as data, so both must
+// match.)
+static bool ReplayClip() {
+    constexpr uint32_t kReplayMode = 0x060695DC, kReplayOn = 0x06080B1C;
+    return Ram32(kReplayMode) == 2 && Ram32(kReplayOn) == 1;
+}
 
 void RegisterGame() {
     RegisterShared();
     RegisterSongs();
     RegisterPictures();
     RegisterUnlocks();
+    RegisterModes();
     // The stage's music is asked for again at every round (CdPlay of the track already playing); the option
     // lets it play on through the fight
     shared::MusicCarriesOn();
@@ -142,8 +158,15 @@ void RegisterGame() {
     // 0x06020CD0) and two more (0x06021F76, 0x060220E6). (The gauges stay in the middle: Fighting Vipers' way of
     // moving them out, a split of NBG2's rows, would split the title screen's text here too, which is on that
     // screen in the same rows; it needs the game's "a fight is on", not found yet.)
-    TheGame().frame = [] { shared::WidenAm2PanelLimits({0x06020BC4, 0x06020CD0, 0x06021F76, 0x060220E6}); };
-    TheGame().state = [](Archive &ar) { shared::State(ar); };
+    TheGame().frame = [] {
+        shared::WidenAm2PanelLimits({0x06020BC4, 0x06020CD0, 0x06021F76, 0x060220E6});
+        ModesAfterFrame();
+    };
+    TheGame().pillarbox = ReplayClip;
+    TheGame().state = [](Archive &ar) {
+        shared::State(ar);
+        ModesState(ar);
+    };
 }
 
 } // namespace satrecomp

@@ -18,6 +18,17 @@ and the extra options, without playing for them. The game is shown its save with
 kept is your own, so with it off the game has what you have unlocked. It takes effect when the game next starts or is
 reset.
 
+### Mode options
+
+The Features page (or the menu's Modes page) has options for the game's modes:
+
+- **Team battle size**: 8 (as the game), or 7 down to 1 fighters in a team. Pick that many on the team screen
+  and the game asks for OK; the computer's team is as big. (Both players' teams are, with two players.)
+- **Random stage**: every fight in 1P mode is on a stage picked at random (one you have unlocked), not the
+  opponent's own.
+- **Survival stage**: Wolf's cage, as the game has it; a random stage at every fight; or each opponent's own stage.
+- **Random CPU outfits**: in 1P mode and Survival the computer's fighter wears one of its outfits, picked at random.
+
 ### Run-ahead
 
 Off, 1 frame or 2 frames (the menu's Game tab): what you press is seen that much sooner, with
