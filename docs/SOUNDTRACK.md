@@ -13,7 +13,7 @@ Saturn discs have it at full length:
 | *Fighting Vipers* (USA, Europe or Japan) | the nine Vipers' stages | 141-176 seconds (78-94) |
 | *Virtua Fighter 2* (any release) | the twelve VF2 stages, as the arcade game has them | 138-217 seconds (79) |
 
-1. Switch on **Custom soundtrack** (the Features page, under Sound; it is on in Enhanced).
+1. Switch on **Custom soundtrack** (the in-game menu's Sound tab; it is on in Enhanced).
 2. Open the soundtrack folder: on the launcher's first page, the Sound card's **Custom soundtrack** row (**Choose…**
    a folder of your own there, or leave it and use the `soundtrack` folder in
    [the game's own folder](LAUNCHER.md#your-files), which the game makes the first time it starts).
