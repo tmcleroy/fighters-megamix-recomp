@@ -35,7 +35,7 @@ fi
 cp "$LIBRA/librashader.dll" "$STAGE/"
 for dll in $(x86_64-w64-mingw32-objdump -p "$STAGE"/*.exe | awk '/DLL Name/ {print $3}' | sort -u); do
     case "$dll" in
-    SDL3.dll | KERNEL32.dll | msvcrt.dll | USER32.dll | SHELL32.dll | ADVAPI32.dll | api-ms-win-crt-*.dll | ole32.dll | IMM32.dll | COMDLG32.dll | IPHLPAPI.DLL | WS2_32.dll | GDI32.dll) ;;
+    SDL3.dll | KERNEL32.dll | msvcrt.dll | USER32.dll | SHELL32.dll | ADVAPI32.dll | api-ms-win-crt-*.dll | ole32.dll | IMM32.dll | COMDLG32.dll | IPHLPAPI.DLL | WS2_32.dll | GDI32.dll | WINHTTP.dll) ;;
     *) echo "error: the programs need $dll, which is not in the archive" >&2; exit 1 ;;
     esac
 done
