@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- The in-game menu is sharp with a Display page shader on: it was drawn at the Saturn's own resolution and blown
+  up, blurry (satrecomp #39).
 - **Arcade monitor**: a CRT of 15 kHz, a TV or an arcade monitor, set on the launcher's Settings tab (CRT output: Off,
   TV or Arcade monitor; CRT screen: Auto, or which screen). The game goes full screen on the CRT in a mode of 240 lines
   at the Saturn's own rate, 2560 x 240 at 59.826 Hz, made by Switchres as the game starts on Windows (CRT Emudriver,
