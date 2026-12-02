@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.1
+
+- Android: shaders at full speed. With any Display page shader on, a phone dropped frames (a Retroid Flip 2): the
+  game waited for the GPU each frame before going on. The shader's drawing now has a thread of its own, the picture
+  shown as soon as it is drawn, no frame later (satrecomp #40).
+- The OSSC shader drew a widescreen or stretched picture thin: it squeezed a picture already its shape to 4:3 again
+  (satrecomp #40).
+
 ## 0.3.0
 
 - The in-game menu is sharp with a Display page shader on: it was drawn at the Saturn's own resolution and blown
