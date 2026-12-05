@@ -25,7 +25,7 @@ check "at most ten pictures in docs/screenshots" "$(grep -c '^docs/screenshots/'
 # files, are not keys)
 check "no key-like hex strings (32 digits or more)" "$(grep_files '(^|[^0-9a-fA-F.])[0-9a-fA-F]{32,}([^0-9a-fA-F]|$)' | grep -vE 'YMIR_COMMIT|_COMMIT=[0-9a-f]{40}$|URL_HASH SHA256=[0-9a-f]{64}|/archive/[0-9a-f]{40}\.tar\.gz|SHA256=[0-9a-f]{64}|= [0-9a-f]{64} \]|recomp-common/COMMIT:|^satrecomp/COMMIT:|^\.github/workflows/' || true)"
 check "no home folder paths" "$(grep_files -e '/Users/[a-z]' -e '/home/[a-z]+/' -e 'C:\\\\Users\\\\[a-z]' || true)"
-check "no private session links or private network addresses" "$(grep_files -e 'claude\.ai/code/session' -e '\b192\.168\.[0-9]+\.[0-9]+' -e '\b10\.[0-9]+\.[0-9]+\.[0-9]+\b' || true)"
+check "no private session links or private network addresses" "$(grep_files -e 'claude\.ai/code/session' -e '\b192\.168\.[0-9]+\.[0-9]+' -e '\b10\.[0-9]+\.[0-9]+\.[0-9]+\b' | grep -v '^satrecomp/recomp-common/lzma/Compiler\.h:' || true)"
 check "no file over 512 KB (the toolkit's decoders: 1 MB)" "$( (grep -v '^satrecomp/port/decoders/' "$LIST" | tr '\n' '\0' | xargs -0 find 2>/dev/null -prune -type f -size +512k; \
     grep '^satrecomp/port/decoders/' "$LIST" | tr '\n' '\0' | xargs -0 find 2>/dev/null -prune -type f -size +1024k) || true)"
 check "no words that point to where game files are found" "$(grep_files -i -e 'rom ?site' -e 'emuparadise' -e 'vimm' -e 'cdromance' -e 'romsfun' -e 'torrent' -e 'download (the|a|an) (rom|iso|bios|disc image)' || true)"
@@ -39,6 +39,8 @@ check "files adapted from another project are only the ones the notices list" "$
 # (librashader's C header is MIT, and the toolkit's sound file decoders public domain or MIT, their licences at their
 # ends; THIRD_PARTY_NOTICES.md lists them)
 check "satrecomp/port/decoders/ holds only what the notices list" "$(grep '^satrecomp/port/decoders/' "$LIST" | while read -r f; do grep -qF "\`$f\`" THIRD_PARTY_NOTICES.md || echo "$f"; done)"
-check "every source file has a license line" "$(grep -E '\.(h|c|cpp|inc|frag|vert|py|sh|mk|cmake)$|CMakeLists\.txt$|(^|/)Makefile$' "$LIST" | tr '\n' '\0' | xargs -0 grep -LE 'SPDX-License-Identifier: GPL-3\.0-(only|or-later)' 2>/dev/null | grep -vE '^satrecomp/port/librashader\.h$|^satrecomp/port/decoders/' || true)"
+# (satrecomp/recomp-common/lzma/ is the LZMA SDK as Igor Pavlov publishes it, public domain, no SPDX line; its Compiler.h
+# only mentions a Windows address-like version string)
+check "every source file has a license line" "$(grep -E '\.(h|c|cpp|inc|frag|vert|py|sh|mk|cmake)$|CMakeLists\.txt$|(^|/)Makefile$' "$LIST" | tr '\n' '\0' | xargs -0 grep -LE 'SPDX-License-Identifier: GPL-3\.0-(only|or-later)' 2>/dev/null | grep -vE '^satrecomp/port/librashader\.h$|^satrecomp/port/decoders/|^satrecomp/recomp-common/lzma/' || true)"
 [ "$fail" = 0 ] || { echo "audit failed"; exit 1; }
 echo "audit passed ($(wc -l < "$LIST" | tr -d ' ') files)"
