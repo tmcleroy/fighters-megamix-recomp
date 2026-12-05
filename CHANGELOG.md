@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Start up** (the launcher's Settings tab): open the launcher with the computer, open it full screen, and start a game
+  full screen as soon as it opens; quitting the game comes back to the launcher. With Restart and shut down on, the
+  game's menu has a System tab with Restart the computer and Shut down the computer, in red, each asking for a second
+  press, and the launcher has the same buttons.
+- **Card size** (the Library's Filter & Sort): Small, as the game cards were, Medium or Large.
 ## 0.3.1
 
 - Android: shaders at full speed. With any Display page shader on, a phone dropped frames (a Retroid Flip 2): the
