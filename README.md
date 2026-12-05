@@ -50,6 +50,8 @@ share (file loading, CD music, the controllers) are replaced by the same C++ in 
   in its other outfits ([more](docs/LAUNCHER.md#mode-options)).
 - **Controls**: a gamepad or the keyboard for two players, every button changeable, and buttons pressed together on
   one key ([more](docs/LAUNCHER.md#controllers)).
+- **A PC that only plays**: the launcher can open with the computer, full screen, straight into a game, and restart or
+  shut the computer down from the game's menu, so a stick is all it needs (the launcher's Start up card).
 - **Updates** in the launcher, and a **portable mode** that keeps everything beside the program
   ([the launcher](docs/LAUNCHER.md)).
 - **A training mode** is planned, like Fighting Vipers' ([docs/ROADMAP.md](docs/ROADMAP.md)).
