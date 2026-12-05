@@ -39,8 +39,6 @@ check "files adapted from another project are only the ones the notices list" "$
 # (librashader's C header is MIT, and the toolkit's sound file decoders public domain or MIT, their licences at their
 # ends; THIRD_PARTY_NOTICES.md lists them)
 check "satrecomp/port/decoders/ holds only what the notices list" "$(grep '^satrecomp/port/decoders/' "$LIST" | while read -r f; do grep -qF "\`$f\`" THIRD_PARTY_NOTICES.md || echo "$f"; done)"
-# (satrecomp/recomp-common/lzma/ is the LZMA SDK as Igor Pavlov publishes it, public domain, no SPDX line; its Compiler.h
-# only mentions a Windows address-like version string)
 check "every source file has a license line" "$(grep -E '\.(h|c|cpp|inc|frag|vert|py|sh|mk|cmake)$|CMakeLists\.txt$|(^|/)Makefile$' "$LIST" | tr '\n' '\0' | xargs -0 grep -LE 'SPDX-License-Identifier: GPL-3\.0-(only|or-later)' 2>/dev/null | grep -vE '^satrecomp/port/librashader\.h$|^satrecomp/port/decoders/|^satrecomp/recomp-common/lzma/' || true)"
 [ "$fail" = 0 ] || { echo "audit failed"; exit 1; }
 echo "audit passed ($(wc -l < "$LIST" | tr -d ' ') files)"
