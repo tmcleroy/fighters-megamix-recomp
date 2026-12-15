@@ -91,6 +91,44 @@ the picture shown after frame N with run-ahead on is, byte for byte, that of fra
 off. Speed on an Apple silicon Mac, no window, picture not read back, 1920 x 1080 widescreen: 250 frames a
 second off, 100 with 1 frame, 74 with 2. (On the Steam Deck, which does 71 to 95 off, it would not keep up.)
 
+## Online play
+
+Two players, each on their own computer with the game, play each other over the internet with rollback
+(`port/online.h`, `port/netplay.h`: cps2recomp's netplay, by way of naomicomp). The launcher's Online page hosts and
+joins: by a match's code, from the lobby, by an invitation, or at an address. A game offers it when its `game.cfg`
+names its own introduction service (`online_service = <name>`: `https://<name>.tmcleroy.workers.dev`, deployed from
+the game repository's `online/`); with none, nothing about it is shown. Each game has its own service, never another's.
+
+- **Both games start from the beginning** on the host's save memory (sent in the welcome: the unlocks, the options)
+  and the host's settings for what the match shares: the Game, Modes and Cheats pages and the set's length. Training
+  aids and run-ahead are off; the Display, Sound, Controls, Arcade monitor and Online pages stay each player's own
+  (widescreen too: it changes only the picture). During a match those shared rows can't be changed, and save states,
+  the reset point, pausing and the speed keys are off.
+- **Rollback**: each side runs its own player's controls at once, with a frame or two of delay, and guesses the
+  other's. When the other's real controls differ, the game goes back to the last frame both knew (a save state
+  kept with the save memory and the frame count, `Port::KeepGame`) and runs the frames again on the right controls:
+  unheard, and with no picture made but the last's (`Renderer::SetSkipPicture`: each line's state is moved on, as the
+  next frames read it, but no line or sprite is drawn and nothing goes to the GPU). A state is kept only on frames
+  run on a guess.
+- **Connecting** as cps2recomp does: the address the internet sees (STUN), a forward asked of the router (UPnP or
+  NAT-PMP), then a relay (TURN) when the routers stop a direct connection.
+- **Both sides stay the same**: a hash of the game's memory and both processors (`Port::GameHash`) is compared every
+  few seconds; a difference ends the match with a message. The Saturn here has no host clock, no threads and no
+  floating point, so a machine's run on one computer is the same on another.
+
+Checks:
+- `make check-online [FRAMES=… MOVIE=… BACK=EVERY:BACK]` (`tools/check_online.sh`): a movie run straight and again
+  going back BACK frames every EVERY frames must give the same game every frame. Fighters Megamix, 8,000 frames
+  (title, character select, two rounds, attract) going back 4 every 5: the same game, and the picture of each frame
+  shown after a rollback the same byte for byte as the straight run's; Fighting Vipers, 6,000 frames, 5 every 7: the same.
+- Two copies on one computer, `--host PORT --net-service off` and `--join 127.0.0.1:PORT --net-service off` with
+  `--net-fake LAG:JITTER:LOSS` and the same movie (each plays its own player's column) and `--hash-log`: both sides'
+  logs the same. 4,000 frames at 40 ms with 15 ms of jitter and 5% lost, 640 rollbacks: the same, and the same as the
+  movie run alone. Through the service by a match's code: the same.
+
+Cost: a frame run again takes about a third of a frame shown (Fighters Megamix on the GPU: 1.3 ms against 4 ms on an
+Apple silicon Mac), with about 3 ms more for each rollback (the state put back, and the frames kept).
+
 ## For practice: the reset point, pausing, speed
 
 - **The reset point** is a state kept in memory (not a slot's file) to go back to at a press: F2 sets it, F3

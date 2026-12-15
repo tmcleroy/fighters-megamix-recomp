@@ -4,6 +4,7 @@
 #include "bindings.h"
 #include "game.h"
 #include "hud.h"
+#include "online.h"
 #include "png_write.h"
 #include "port.h"
 #include "shading.h"
@@ -621,7 +622,8 @@ int RunWindowed(Port &port) {
                 }
             }
             port.menu.touchEditable = touch.CanEdit();
-            port.menu.Open(true);
+            port.menu.inMatch = port.online != nullptr;
+            port.menu.Open(!port.online); // (an online match: no save states or reset point)
             menuDirty = true;
         }
     };
@@ -835,6 +837,15 @@ int RunWindowed(Port &port) {
         return ev.type == SDL_EVENT_KEY_UP || ev.type == SDL_EVENT_GAMEPAD_BUTTON_UP || ev.type == SDL_EVENT_GAMEPAD_AXIS_MOTION ||
                ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev.type == SDL_EVENT_MOUSE_BUTTON_UP || ev.type == SDL_EVENT_TEXT_INPUT;
     };
+    // Online play (online.h): the other player looked for first, with the window up (the waiting screen below)
+    if (port.online && !port.online->Start()) {
+        fprintf(stderr, "online: %s\n", port.online->why.c_str());
+        if (!testHidden) {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, port.online->gameName.c_str(), port.online->why.c_str(), window);
+        }
+        port.quit = true;
+    }
+    std::vector<uint32_t> waitPicture;
     uint64_t pass = 0, loggedFrame = ~0ull;
     const uint64_t startedAt = SDL_GetTicksNS();
     std::string logged;
@@ -1095,23 +1106,23 @@ int RunWindowed(Port &port) {
                     }
                 } else if (ev.key.scancode == SDL_SCANCODE_F5 || ev.key.scancode == SDL_SCANCODE_F9) {
                     // F5 keeps the game in the slot, F9 goes back to it; F6 / F7: the slot before, the next
-                    if (!port.menu.IsOpen()) {
+                    if (!port.menu.IsOpen() && !port.online) {
                         stateKey(ev.key.scancode == SDL_SCANCODE_F5 ? recomp::kStateSave : recomp::kStateLoad);
                     }
                 } else if (ev.key.scancode == SDL_SCANCODE_F2 || ev.key.scancode == SDL_SCANCODE_F3) {
-                    if (!port.menu.IsOpen()) {
+                    if (!port.menu.IsOpen() && !port.online) {
                         resetPoint(ev.key.scancode == SDL_SCANCODE_F2);
                     }
                 } else if (pauseKey(ev.key.scancode)) {
-                    if (!ev.key.repeat && !port.menu.IsOpen()) {
+                    if (!ev.key.repeat && !port.menu.IsOpen() && !port.online) { // (a match is never stopped)
                         paused = !paused;
                     }
                 } else if (stepKey(ev.key.scancode)) {
-                    if (!port.menu.IsOpen()) {
+                    if (!port.menu.IsOpen() && !port.online) {
                         paused = true;
                         stepFrame = true;
                     }
-                } else if (ev.key.scancode == SDL_SCANCODE_MINUS || ev.key.scancode == SDL_SCANCODE_EQUALS) {
+                } else if ((ev.key.scancode == SDL_SCANCODE_MINUS || ev.key.scancode == SDL_SCANCODE_EQUALS) && !port.online) {
                     port.menu.Faster(ev.key.scancode == SDL_SCANCODE_MINUS ? -1 : 1);
                     note(speedNote());
                     menuDirty = true;
@@ -1123,7 +1134,7 @@ int RunWindowed(Port &port) {
                     if (port.menu.IsOpen()) {
                         port.menu.SetSlot(port.menu.Slot() + (ev.key.scancode == SDL_SCANCODE_F7 ? 1 : -1));
                         menuDirty = true;
-                    } else {
+                    } else if (!port.online) {
                         stateKey(ev.key.scancode == SDL_SCANCODE_F7 ? recomp::kStateSlotNext : recomp::kStateSlotPrev);
                     }
                 } else if (ev.key.scancode == SDL_SCANCODE_F11 ||
@@ -1136,7 +1147,7 @@ int RunWindowed(Port &port) {
                     // (a button given to the game does only that)
                 } else if (recomp::sdl::MenuButton(static_cast<SDL_GamepadButton>(ev.gbutton.button))) {
                     toggleMenu();
-                } else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK && !port.menu.IsOpen()) {
+                } else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK && !port.menu.IsOpen() && !port.online) {
                     resetPoint(port.resetPoint.empty()); // (the first click sets it)
                 }
                 break;
@@ -1199,7 +1210,7 @@ int RunWindowed(Port &port) {
             // Save state, Load state, the slot before and after, the player's keys or buttons (nothing until chosen):
             // not with the menu open (it has its own rows)
             if (const unsigned statePress = statePresses.Step(g_bindings, BindingTable(), keys, SDL_SCANCODE_COUNT, playerPads);
-                statePress && !port.menu.IsOpen()) {
+                statePress && !port.menu.IsOpen() && !port.online) {
                 stateKey(statePress);
             }
             // Start and Back (Select) held together, on a player's gamepad, whatever they do in the game: the menu.
@@ -1302,6 +1313,54 @@ int RunWindowed(Port &port) {
                 }
             }
         };
+        // Online play: while the other player is looked for, a black picture with what is being waited for (Esc stops)
+        if (port.online && port.online->state != 1) {
+            Online &match = *port.online;
+            if (port.menu.IsOpen()) {
+                port.menu.Close();
+                match.state = -2; // (Esc: no match, and nothing to say)
+            }
+            match.Wait();
+            if (match.state < 0) {
+                if (match.state == -1) {
+                    fprintf(stderr, "online: %s\n", match.why.c_str());
+                    if (!testHidden) {
+                        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, match.gameName.c_str(), match.why.c_str(), window);
+                    }
+                }
+                port.quit = true;
+                continue;
+            }
+            if (match.state == 0) {
+                const std::vector<std::string> text = match.WaitingText();
+                std::vector<satrecomp::HudLine> lines;
+                for (size_t i = 0; i < text.size(); i++) {
+                    lines.push_back({0.5f, 0.40f + 0.07f * static_cast<float>(i), 0, text[i]});
+                }
+                SetHudPortLines(lines);
+                waitPicture.assign(640 * 480, 0xFF000000u);
+                DrawHud(waitPicture.data(), 640, 480);
+                SetHudPortLines({});
+                showInstead(waitPicture.data(), 640, 480);
+                if (shaded) {
+                    showShaded(waitPicture.data(), 640, 480, false);
+                } else if (port.gpu) {
+                    port.gpu->Present(window);
+                } else {
+                    showSoftware();
+                }
+                shownSerial = 0;
+                SDL_Delay(16);
+                nextFrame = SDL_GetTicksNS();
+                arcade.Menu();
+                continue;
+            }
+            if (port.gpu) {
+                port.gpu->ClearOverlay(); // (the match is on: the game's picture from its first frame)
+            }
+            fprintf(stderr, "online: the match is on: %s against %s\n", match.net->Name(match.net->Local()).c_str(),
+                    match.net->Name(1 - match.net->Local()).c_str());
+        }
         if (crtPicture.IsOpen()) {
             recomp::sdl::CrtGeometry due;
             if (crtPicture.Due(SDL_GetTicksNS(), due)) {
@@ -1326,6 +1385,9 @@ int RunWindowed(Port &port) {
             nextFrame = SDL_GetTicksNS();
             arcade.Menu();
             continue;
+        }
+        if (port.menu.IsOpen() && port.online && port.online->state == 1) {
+            port.online->net->Ready(port.frame); // (the match kept: the other side waits meanwhile)
         }
         if (port.menu.IsOpen()) {
             // The game's picture as it was, with the menu over it
@@ -1379,8 +1441,38 @@ int RunWindowed(Port &port) {
         }
         stepFrame = false;
         port.stepping = paused; // (a frame at a time: no run-ahead)
-        for (int run = 0; run < runs && !port.quit && (port.opt.frames == 0 || port.frame < port.opt.frames); run++) {
-            port.RunFrame();
+        if (port.online) {
+            // Online: the frame as the match has it (both players' controls; a rollback first when a guess was wrong)
+            Netplay &net = *port.online->net;
+            if (!net.ended.empty()) {
+                fprintf(stderr, "online: %s\n", net.ended.c_str());
+                if (!testHidden) {
+                    SDL_ShowSimpleMessageBox(net.failed ? SDL_MESSAGEBOX_WARNING : SDL_MESSAGEBOX_INFORMATION, port.online->gameName.c_str(),
+                                             net.ended.c_str(), window);
+                }
+                port.KeepPicture();
+                port.quit = true;
+                continue;
+            }
+            if (!net.Ready(port.frame)) {
+                SDL_Delay(1); // (waiting for the other player's controls, or for their side to catch up)
+                continue;
+            }
+            // (this side's player: player 1's keys and gamepad, and player 2's gamepad)
+            net.Frame(port.online->game, static_cast<uint16_t>(port.pad[0] | port.pad[1]));
+            runs = 1;
+            SetHudPortLines(port.online->Readout());
+            if (port.frame % 60 == 0 && window) {
+                // (the window's title: the two players, the ping and the delay)
+                const std::string one = net.Name(0).empty() ? "Player 1" : net.Name(0), two = net.Name(1).empty() ? "Player 2" : net.Name(1);
+                const std::string title = port.online->gameName + " - online: " + one + " vs " + two + ", ping " + std::to_string(net.Ping()) +
+                                          " ms, delay " + std::to_string(net.Delay()) + (net.Relayed() ? ", relay" : "");
+                SDL_SetWindowTitle(window, title.c_str());
+            }
+        } else {
+            for (int run = 0; run < runs && !port.quit && (port.opt.frames == 0 || port.frame < port.opt.frames); run++) {
+                port.RunFrame();
+            }
         }
         if (runs == 0 || !port.menu.FullSpeed()) {
             audio.pending.clear(); // (no sound slowed or faster)
@@ -1501,6 +1593,10 @@ int RunWindowed(Port &port) {
         }
     }
 
+    if (port.online && port.online->net) {
+        port.online->net->Report(true);
+        port.online->net->Leave(); // (the other side told)
+    }
     port.audioSink = nullptr;
     if (audio.stream) {
         SDL_DestroyAudioStream(audio.stream);

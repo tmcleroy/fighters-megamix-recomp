@@ -8,10 +8,14 @@
 #include <string>
 #include <vector>
 
+#include "game.h"
+
 namespace port {
 
 // A line of the port's own, at the top (paused, the speed, a reset point set); empty: none
 void SetHudNote(const std::string &text);
+// Lines of the port's own besides (an online match's names, ping and delay: frontend_sdl.cpp); empty: none
+void SetHudPortLines(const std::vector<satrecomp::HudLine> &lines);
 // (goes up when what is shown changes: the game's part or the note)
 uint64_t HudShownSerial();
 // Is there anything to show?

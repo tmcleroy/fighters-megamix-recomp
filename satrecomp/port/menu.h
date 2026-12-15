@@ -19,6 +19,10 @@
 #include <string>
 #include <vector>
 
+namespace satrecomp {
+struct Feature;
+}
+
 namespace port {
 
 class Menu {
@@ -52,6 +56,9 @@ public:
     bool touchEditable = false;
     // The "Mute" row: the frontend plays nothing while this is set (--mute starts with it set)
     bool muted = false;
+    // An online match is on (online.h): its rows of what the match shares (the host's settings, or off) can't be
+    // changed, and there are no save states, reset point or speed
+    bool inMatch = false;
     int Slot() const {
         return m_menu.Slot();
     }
@@ -106,6 +113,7 @@ public:
 private:
     // Tells the shared menu what this one has: its rows, the features, the speeds
     void Configure(bool withStates);
+    bool Fixed(const satrecomp::Feature &feature) const;
     // (the speeds alone, so that - and = work before the menu is first opened)
     void ConfigureSpeeds();
 

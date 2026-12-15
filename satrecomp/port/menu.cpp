@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of satrecomp: https://github.com/tmcleroy/satrecomp
 // The in-game menu (menu.h): the shared menu told what a Saturn game's is made of.
 #include "menu.h"
+#include "netplay.h"
 
 #include "game.h"
 #include "pictures.h"
@@ -66,6 +67,11 @@ void Menu::Open(bool withStates) {
     m_menu.Open();
 }
 
+// (a row that can't be changed: a best, or in an online match what the match shares)
+bool Menu::Fixed(const satrecomp::Feature &feature) const {
+    return ReadOnly(feature.name) || (inMatch && NetShared(feature.name, feature.category) != NetShare::Own);
+}
+
 void Menu::Configure(bool withStates) {
     m_configured = true;
     m_withStates = withStates;
@@ -126,14 +132,16 @@ void Menu::Configure(bool withStates) {
     // (what the player chose: a training aid shows as chosen outside a training session too, where it does nothing)
     config.value = [this](size_t row) { return row < m_of.size() ? satrecomp::FeatureSetting(satrecomp::TheGame().features[m_of[row]].name) : 0; };
     config.setValue = [this](size_t row, int value) {
-        if (row < m_of.size() && !ReadOnly(satrecomp::TheGame().features[m_of[row]].name)) {
+        if (row < m_of.size() && !Fixed(satrecomp::TheGame().features[m_of[row]])) {
             satrecomp::SetFeatureValue(satrecomp::TheGame().features[m_of[row]].name, value);
+        } else if (row < m_of.size() && inMatch) {
+            Note("Not during an online match: it is the host's, or off.");
         }
     };
     // (a best: only the one it is, Left and Right pass it by)
     config.offered = [this](size_t row, int choice) {
         (void)choice;
-        return !(row < m_of.size() && ReadOnly(satrecomp::TheGame().features[m_of[row]].name));
+        return !(row < m_of.size() && Fixed(satrecomp::TheGame().features[m_of[row]]));
     };
     layout::Speeds(config, true);
     config.speedDescription = "Left/Right: slow motion, or faster than the Saturn. While playing, P (or F4) stops the game and starts it "
