@@ -40,9 +40,11 @@ inline constexpr BoundAction kBoundActions[] = {
     {"start", "Start", 1u << 11}, {"a", "A", 1u << 10},      {"b", "B", 1u << 8},        {"c", "C", 1u << 9},
     {"x", "X", 1u << 6},         {"y", "Y", 1u << 5},        {"z", "Z", 1u << 4},        {"l", "L", 1u << 3},
     {"r", "R", 1u << 7},
+    {recomp::kQuitAction.name, recomp::kQuitAction.title, 0}, // (no bit: it quits the game, recomp::QuitHeld)
 };
 inline constexpr int kBoundActionCount = static_cast<int>(sizeof(kBoundActions) / sizeof(kBoundActions[0]));
 inline constexpr int kBoundPlayers = 2;
+inline constexpr int kQuitBound = 13; // (Quit to launcher: after the pad's buttons, before a game's combined buttons)
 
 using recomp::Bindings;
 using recomp::PadInput;
@@ -109,7 +111,7 @@ inline const recomp::BindTable &BindingTable() {
     static constexpr SDL_Scancode kKeys[kBoundActionCount] = {
         SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_RETURN,
         SDL_SCANCODE_Z,  SDL_SCANCODE_X,    SDL_SCANCODE_C,    SDL_SCANCODE_A,     SDL_SCANCODE_S,
-        SDL_SCANCODE_D,  SDL_SCANCODE_Q,    SDL_SCANCODE_E,
+        SDL_SCANCODE_D,  SDL_SCANCODE_Q,    SDL_SCANCODE_E,     SDL_SCANCODE_UNKNOWN,
     };
     static constexpr PadInput kPad[kBoundActionCount] = {
         {SDL_GAMEPAD_BUTTON_DPAD_UP, -1},       {SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1}, {SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1},
@@ -117,6 +119,7 @@ inline const recomp::BindTable &BindingTable() {
         {SDL_GAMEPAD_BUTTON_SOUTH, -1},         {SDL_GAMEPAD_BUTTON_EAST, -1},      {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, -1},
         {SDL_GAMEPAD_BUTTON_NORTH, -1},         {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, -1},
         {-1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER},    {-1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER},
+        {},
     };
     static const struct Table {
         recomp::BindAction actions[recomp::kBindMaxActions];

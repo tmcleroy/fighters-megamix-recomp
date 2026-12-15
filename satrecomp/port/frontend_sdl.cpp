@@ -49,7 +49,8 @@ namespace {
                   kBoundActions[3].bit == kPadRight && kBoundActions[4].bit == kPadStart && kBoundActions[5].bit == kPadA &&
                   kBoundActions[6].bit == kPadB && kBoundActions[7].bit == kPadC && kBoundActions[8].bit == kPadX &&
                   kBoundActions[9].bit == kPadY && kBoundActions[10].bit == kPadZ && kBoundActions[11].bit == kPadL &&
-                  kBoundActions[12].bit == kPadR);
+                  kBoundActions[12].bit == kPadR && kBoundActions[kQuitBound].bit == 0 &&
+                  kQuitBound == kBoundActionCount - 1);
 
     bool ButtonBound(int button) {
         return PadInputBound(g_bindings, {button, -1});
@@ -572,6 +573,7 @@ int RunWindowed(Port &port) {
     // mouse work the menu; buttons held as it closes do not reach the game until let go.
     uint16_t previousPad = 0, heldAtClose = 0;
     recomp::sdl::MenuChord chord;  // a gamepad's Start and Back together
+    recomp::QuitPress quitPress;   // (Quit to launcher's key or button: nothing until chosen)
     recomp::MenuRepeat menuRepeat; // (the arrows held go on through the rows and the choices)
     std::vector<uint32_t> menuBase, menuPicture;
     uint32_t menuWidth = 0, menuHeight = 0;
@@ -1164,6 +1166,12 @@ int RunWindowed(Port &port) {
             }
             uint16_t pressed = pads[0] & ~previousPad;
             previousPad = pads[0];
+            // Quit to launcher, a key or button of the Controllers page's (nothing until chosen): quits as the
+            // menu's Quit game does
+            if (quitPress.Step(recomp::QuitHeld(g_bindings, BindingTable(), keys, SDL_SCANCODE_COUNT, playerPads))) {
+                port.KeepPicture(); // (the launcher's tile of the game: its last picture)
+                port.quit = true;
+            }
             // Start and Back (Select) held together, on a player's gamepad, whatever they do in the game: the menu.
             // The second of the two to go down is not also a press in the menu (Start chooses a row there), and
             // neither reaches the game until let go.
