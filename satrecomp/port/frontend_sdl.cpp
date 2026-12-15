@@ -11,6 +11,7 @@
 
 #include "../recomp-common/arcade_screen.h"
 #include "../recomp-common/borderless.h"
+#include "../recomp-common/idle_cursor.h"
 #include "../recomp-common/crt_picture.h"
 #include "../recomp-common/menu_sdl.h"
 #ifdef SATRECOMP_ICON
@@ -521,6 +522,8 @@ int RunWindowed(Port &port) {
 
     // (a touch screen's controls: touch.h; their picture over the whole window, as it was last given)
     TouchControls touch;
+    // The mouse pointer hidden while it is still (recomp-common's idle_cursor.h), and kept while something takes the mouse
+    recomp::sdl::IdleMouse idleMouse;
     touch.SetFolder(port.opt.settingsPath);
     std::vector<uint32_t> touchPicture;
     int touchWidth = 0, touchHeight = 0;
@@ -816,6 +819,7 @@ int RunWindowed(Port &port) {
     while (running && !port.quit && (port.opt.frames == 0 || port.frame < port.opt.frames)) {
         SDL_Event ev;
         pass++;
+        idleMouse.Frame(port.menu.IsOpen() || crtPicture.IsOpen());
         // The Display page as it is now (the menu may change it): the shader, for which the window is made again when it
         // goes from none to one or back (an OpenGL window, or the GPU's); the picture's fit, below
         if (const int shader = satrecomp::FeatureValue("display_shader"); shader != shownShader) {
@@ -1008,6 +1012,7 @@ int RunWindowed(Port &port) {
             }
         }
         while (SDL_PollEvent(&ev)) {
+            idleMouse.Event(ev);
             if (crtPicture.IsOpen() && crtEvent(ev)) {
                 continue;
             }

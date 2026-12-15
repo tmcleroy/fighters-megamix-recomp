@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The mouse pointer hides while it is still**: two seconds after it last moved, in the game; it comes back as soon as
+  the mouse moves, and stays while the menu or the CRT picture adjustment is open.
 - **Launcher: messages from the developer**: news about the port (online play being down, say) in a strip like the new
   version's, with Dismiss until the launcher is next opened, or for good with "Do not show again". Read from GitHub when
   the launcher opens, with the update check, and switched off with it.
