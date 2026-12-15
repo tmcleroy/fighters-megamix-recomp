@@ -163,6 +163,8 @@ struct Port {
     bool wideShown = false;
     void Shutdown();
     void SaveShot(const std::string &path);
+    // The picture as the window shows it (red in the low byte), for SaveShot and a state's picture; false: none yet
+    bool ShownPicture(std::vector<uint32_t> &pixels, uint32_t &width, uint32_t &height);
     // F12: the picture as the window shows it (but the menu) to screenshots/ beside settings.ini, named after the
     // game and the time; what to tell the player
     std::string Screenshot();

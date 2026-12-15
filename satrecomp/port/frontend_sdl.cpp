@@ -659,14 +659,6 @@ int RunWindowed(Port &port) {
         place.h = where.h;
         return place;
     };
-    auto quickState = [&](bool save) {
-        std::string error;
-        const std::string path = port.StatePath(port.menu.Slot());
-        if (!(save ? port.SaveState(path, error) : port.LoadState(path, error))) {
-            fprintf(stderr, "state %d: %s\n", port.menu.Slot(), error.c_str());
-        }
-    };
-
     // For practice: the reset point (F2 sets it, F3 or the right stick's click goes back to it), the game
     // stopped (P, or F4) and gone on a frame at a time (O, or F8), and its speed (- and =, or the menu). A note at
     // the top says what was done, for a while. P and O are the game's when a player has them; O is the free
@@ -691,6 +683,34 @@ int RunWindowed(Port &port) {
     auto note = [&](const std::string &text) {
         showNote(text);
         noteUntil = SDL_GetTicksNS() + 1'500'000'000ull;
+    };
+    // Save state, Load state, the slot before and after: F5, F9, F6 and F7, or the player's keys and buttons (the Controllers
+    // page's); the slot's words are the menu's
+    recomp::StatePresses statePresses;
+    auto stateKey = [&](unsigned press) {
+        const int slot = port.menu.Slot();
+        std::string error;
+        if (press & recomp::kStateSave) {
+            const bool saved = port.SaveState(port.StatePath(slot), error);
+            port.menu.ForgetSlots(); // (the slot's words asked again)
+            if (!saved) {
+                fprintf(stderr, "state %d: %s\n", slot, error.c_str());
+            }
+            note(saved ? "STATE SAVED  SLOT " + std::to_string(slot) : "STATE NOT SAVED");
+        } else if (press & recomp::kStateLoad) {
+            const bool loaded = port.LoadState(port.StatePath(slot), error);
+            if (!loaded) {
+                fprintf(stderr, "state %d: %s\n", slot, error.c_str());
+            }
+            note(loaded ? "STATE LOADED  SLOT " + std::to_string(slot) : "NO STATE IN SLOT " + std::to_string(slot));
+        } else if (press & (recomp::kStateSlotPrev | recomp::kStateSlotNext)) {
+            port.menu.SetSlot(slot + (press & recomp::kStateSlotNext ? 1 : -1));
+            std::string line = port.menu.SlotLine(port.menu.Slot());
+            for (char &c : line) { // (the readout's writing has capitals alone)
+                c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+            }
+            note(line);
+        }
     };
     auto resetPoint = [&](bool set) {
         std::string error;
@@ -1076,7 +1096,7 @@ int RunWindowed(Port &port) {
                 } else if (ev.key.scancode == SDL_SCANCODE_F5 || ev.key.scancode == SDL_SCANCODE_F9) {
                     // F5 keeps the game in the slot, F9 goes back to it; F6 / F7: the slot before, the next
                     if (!port.menu.IsOpen()) {
-                        quickState(ev.key.scancode == SDL_SCANCODE_F5);
+                        stateKey(ev.key.scancode == SDL_SCANCODE_F5 ? recomp::kStateSave : recomp::kStateLoad);
                     }
                 } else if (ev.key.scancode == SDL_SCANCODE_F2 || ev.key.scancode == SDL_SCANCODE_F3) {
                     if (!port.menu.IsOpen()) {
@@ -1100,8 +1120,12 @@ int RunWindowed(Port &port) {
                         note(port.Screenshot());
                     }
                 } else if (ev.key.scancode == SDL_SCANCODE_F6 || ev.key.scancode == SDL_SCANCODE_F7) {
-                    port.menu.SetSlot(port.menu.Slot() + (ev.key.scancode == SDL_SCANCODE_F7 ? 1 : -1));
-                    menuDirty = true;
+                    if (port.menu.IsOpen()) {
+                        port.menu.SetSlot(port.menu.Slot() + (ev.key.scancode == SDL_SCANCODE_F7 ? 1 : -1));
+                        menuDirty = true;
+                    } else {
+                        stateKey(ev.key.scancode == SDL_SCANCODE_F7 ? recomp::kStateSlotNext : recomp::kStateSlotPrev);
+                    }
                 } else if (ev.key.scancode == SDL_SCANCODE_F11 ||
                            (ev.key.scancode == SDL_SCANCODE_RETURN && (ev.key.mod & SDL_KMOD_ALT))) {
                     goFullScreen(!g_borderless.IsFullScreen(window));
@@ -1171,6 +1195,12 @@ int RunWindowed(Port &port) {
             if (quitPress.Step(recomp::QuitHeld(g_bindings, BindingTable(), keys, SDL_SCANCODE_COUNT, playerPads))) {
                 port.KeepPicture(); // (the launcher's tile of the game: its last picture)
                 port.quit = true;
+            }
+            // Save state, Load state, the slot before and after, the player's keys or buttons (nothing until chosen):
+            // not with the menu open (it has its own rows)
+            if (const unsigned statePress = statePresses.Step(g_bindings, BindingTable(), keys, SDL_SCANCODE_COUNT, playerPads);
+                statePress && !port.menu.IsOpen()) {
+                stateKey(statePress);
             }
             // Start and Back (Select) held together, on a player's gamepad, whatever they do in the game: the menu.
             // The second of the two to go down is not also a press in the menu (Start chooses a row there), and
