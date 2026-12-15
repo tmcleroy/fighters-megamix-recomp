@@ -5,6 +5,7 @@
 #include "hud.h"
 #include "pictures.h"
 #include "port.h"
+#include "../recomp-common/state_slots.h"
 
 #include "png_write.h"
 #include "hle_bios.h"
@@ -571,6 +572,7 @@ bool Port::Init() {
     satrecomp::RegisterGame(); // (the game's own sources: lifted routines, features, widescreen layout)
     RegisterPortFeatures();
     menu.settingsPath = opt.settingsPath;
+    menu.statePath = [this](int slot) { return StatePath(slot); }; // (the menu says what each slot holds)
     // (widescreen as the launcher said, by --widescreen, whatever settings.ini has: launcher.ini keeps it)
     satrecomp::LoadFeatures(opt.settingsPath, opt.features + (opt.aspect > 1.34f ? ",widescreen" : ",-widescreen"));
 
@@ -1175,6 +1177,16 @@ bool Port::SaveState(const std::string &path, std::string &error) {
         error = "The state could not be written.";
         return false;
     }
+    // (beside it, what the menu says of the slot: when, and the picture as the player sees it; the game layer
+    // names no stage or score, so no "where")
+    std::vector<uint32_t> shown;
+    uint32_t width = 0, height = 0;
+    if (ShownPicture(shown, width, height)) {
+        recomp::slots::Write(path, "", shown.data(), static_cast<int>(width), static_cast<int>(height), static_cast<int>(width),
+                             recomp::slots::Pixels::Abgr);
+    } else {
+        recomp::slots::Write(path, "", nullptr, 0, 0, 0, recomp::slots::Pixels::Abgr);
+    }
     return true;
 }
 
@@ -1272,20 +1284,31 @@ void Port::UpdateHud() {
     gpu->SetHudLayer(layer.data(), width, height);
 }
 
-void Port::SaveShot(const std::string &path) {
+bool Port::ShownPicture(std::vector<uint32_t> &pixels, uint32_t &width, uint32_t &height) {
     if (gpu) {
         // (as the window shows it: with the readout blended in by the GPU)
-        std::vector<uint32_t> shown;
-        if (gpu->ReadShown(shown)) {
-            WritePng(path.c_str(), shown.data(), gpu->OutputWidth(), gpu->OutputHeight());
-            return;
+        if (gpu->ReadShown(pixels)) {
+            width = gpu->OutputWidth();
+            height = gpu->OutputHeight();
+            return true;
         }
     }
     std::lock_guard lock(fbMutex);
     if (fbWidth && fbHeight) {
-        std::vector<uint32_t> shown = fb; // (with the readout, as the window shows it)
-        DrawHud(shown.data(), static_cast<int>(fbWidth), static_cast<int>(fbHeight));
-        WritePng(path.c_str(), shown.data(), fbWidth, fbHeight);
+        pixels = fb; // (with the readout, as the window shows it)
+        DrawHud(pixels.data(), static_cast<int>(fbWidth), static_cast<int>(fbHeight));
+        width = fbWidth;
+        height = fbHeight;
+        return true;
+    }
+    return false;
+}
+
+void Port::SaveShot(const std::string &path) {
+    std::vector<uint32_t> shown;
+    uint32_t width = 0, height = 0;
+    if (ShownPicture(shown, width, height)) {
+        WritePng(path.c_str(), shown.data(), width, height);
     }
 }
 

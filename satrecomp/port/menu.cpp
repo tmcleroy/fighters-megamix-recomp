@@ -13,6 +13,7 @@
 #include "icon_png.h" // (the game's icon: its repository's assets/icon)
 #endif
 #include "../recomp-common/settings.h"
+#include "../recomp-common/state_slots.h"
 
 #include <algorithm>
 #include <iterator>
@@ -70,6 +71,9 @@ void Menu::Configure(bool withStates) {
     m_withStates = withStates;
     namespace layout = recomp::layout;
     recomp::MenuConfig config;
+    if (statePath) {
+        config.slotInfo = [this](int slot) { return recomp::slots::Read(statePath(slot)); }; // (when, a picture)
+    }
     for (const satrecomp::Page &page : satrecomp::TheGame().pages) {
         // (pages that are ways of running the game: their rows do not count features that are on)
         config.pages.push_back({page.name, page.parent, page.description, false});
@@ -204,6 +208,13 @@ void Menu::Configure(bool withStates) {
                                    "Opens " + folder + " (where Export pictures writes) in your file manager."});
     }
     m_menu.Configure(std::move(config));
+}
+
+std::string Menu::SlotLine(int slot) {
+    if (!m_configured) {
+        Configure(m_withStates); // (the menu's slot words need its slotInfo, before it is first opened)
+    }
+    return m_menu.SlotLine(slot);
 }
 
 void Menu::LoadHotkeys() {

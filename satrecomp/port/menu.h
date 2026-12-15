@@ -76,6 +76,14 @@ public:
     // why one plays the game. HotkeyPress: in the game, a hotkey's event steps its option; what it is now ("": none).
     bool HotkeyListen(const SDL_Event &event, const std::function<std::string(recomp::Hotkey)> &taken);
     std::string HotkeyPress(const SDL_Event &event);
+    // Where a slot's state is kept (set before the menu is first opened): the menu then says what each slot holds
+    // (recomp-common/state_slots.h)
+    std::function<std::string(int slot)> statePath;
+    // What a slot holds, in a line ("Slot 3: ... "), and a save to be asked again (as the menu's own Save does)
+    std::string SlotLine(int slot);
+    void ForgetSlots() {
+        m_menu.ForgetSlots();
+    }
     // Where the hotkeys are kept (the settings.ini; none: not kept)
     std::string settingsPath;
     // A line to tell the player (why not, say), until the next press
