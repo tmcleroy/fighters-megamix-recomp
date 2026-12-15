@@ -15,6 +15,13 @@
   press, and the launcher has the same buttons. While full screen the launcher has a close button (an × at the right
   of the top bar, and "Close the launcher" at the foot of the Sidebar layout).
 - **Card size** (the Library's Filter & Sort): Small, as the game cards were, Medium or Large.
+
+### Fixed
+
+- **A black window with a shader on, once the picture or the menu grew past a size**, on PCs whose graphics driver
+  forces antialiasing (an override in the NVIDIA control panel): the picture is now drawn to the window, never copied,
+  which such a window refuses at any size but its own.
+
 ## 0.3.1
 
 - Android: shaders at full speed. With any Display page shader on, a phone dropped frames (a Retroid Flip 2): the
