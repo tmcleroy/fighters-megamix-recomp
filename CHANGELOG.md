@@ -24,6 +24,8 @@
 
 ### Fixed
 
+- **A variable-refresh (VRR) screen flickered with the launcher open**: the launcher now draws every frame of the
+  screen while it is in front, where it rested at a few frames a second until the mouse moved.
 - **A black window with a shader on, once the picture or the menu grew past a size**, on PCs whose graphics driver
   forces antialiasing (an override in the NVIDIA control panel): the picture is now drawn to the window, never copied,
   which such a window refuses at any size but its own.
