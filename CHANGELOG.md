@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+- **Online play with rollback**: host or join from the launcher's new Online page (a match's code, the lobby, an
+  invitation or an address). Both games start from the beginning with the host's saves and match settings; your own
+  picture, sound and controls stay yours. The router is asked for a forward, and a relay is the last resort. The
+  game's own online service is in `online/`. Widescreen is the host's for both. In a match, Esc opens a small menu
+  over the game, which goes on for both players: your own picture, sound and touch rows, Mute and Leave match. When the
+  two copies differ in their discs (the Japanese disc beside one only), the message says which.
 - **Quit to launcher, one key or button**: the launcher's Controllers page has a new row for it, empty until you give it
   one. Pressed, the game quits at once and the launcher is back, as the menu's Quit game does.
 - **The mouse pointer hides while it is still**: two seconds after it last moved, in the game; it comes back as soon as
@@ -18,6 +24,8 @@
 
 ### Fixed
 
+- **A variable-refresh (VRR) screen flickered with the launcher open**: the launcher now draws every frame of the
+  screen while it is in front, where it rested at a few frames a second until the mouse moved.
 - **A black window with a shader on, once the picture or the menu grew past a size**, on PCs whose graphics driver
   forces antialiasing (an override in the NVIDIA control panel): the picture is now drawn to the window, never copied,
   which such a window refuses at any size but its own.
