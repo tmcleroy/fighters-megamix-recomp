@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - **Online play with rollback**: host or join from the launcher's new Online page (a match's code, the lobby, an
   invitation or an address). Both games start from the beginning with the host's saves and match settings; your own
