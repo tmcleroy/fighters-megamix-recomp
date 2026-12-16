@@ -1,5 +1,5 @@
 # A copy of the satrecomp toolkit, made by its tools/sync-toolkit.sh. Do not change it here.
-commit 51e42ef4194a99500f14d254185073b4bb0bb1e1
+commit 5356808ba0aebb342982a9cbd7499108d101e508
 87feb3b2ade3dc944b5e7005da6608ee27e6aad48a36a399acddac2c1fc2a921  .gitignore
 3b83b8a18e8c596b32f295a84a51feb0feebda588506eabf6aa44c3b9a622c6a  CMakeLists.txt
 8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903  LICENSE
