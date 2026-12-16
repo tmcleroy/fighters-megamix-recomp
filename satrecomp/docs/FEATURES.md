@@ -100,10 +100,17 @@ names its own introduction service (`online_service = <name>`: `https://<name>.t
 the game repository's `online/`); with none, nothing about it is shown. Each game has its own service, never another's.
 
 - **Both games start from the beginning** on the host's save memory (sent in the welcome: the unlocks, the options)
-  and the host's settings for what the match shares: the Game, Modes and Cheats pages and the set's length. Training
-  aids and run-ahead are off; the Display, Sound, Controls, Arcade monitor and Online pages stay each player's own
-  (widescreen too: it changes only the picture). During a match those shared rows can't be changed, and save states,
-  the reset point, pausing and the speed keys are off.
+  and the host's settings for what the match shares: the Game, Modes and Cheats pages, the set's length and
+  widescreen (the games' sources lay a fight out wider in it, so both sides follow the host's from the first frame; a
+  joining player whose software video has no widescreen is told so and the host keeps waiting). Training aids,
+  run-ahead and the free camera (it moves the game's own camera) are off. What stays each player's own is a list
+  (`NetShared`): the picture's scaling, shape and shader, the window, full screen and CRT rows, touch controls, the
+  custom soundtrack and the Online page's readout rows, each checked to leave the game's memory alone.
+- **The match's menu**: Esc, F1 or the gamepad's menu button opens a small menu over the match, which goes on for both
+  players while it is open (your own controls are let go): those own rows, Mute and Leave match. Save states, the
+  reset point, pausing, frame steps and the speed keys are off.
+- **Both sides must have the same discs**: the Japanese disc beside the game's adds to it (Pepsiman, the clothes), so
+  the two copies are only the same build when both have it or neither; the host's message says which disc differs.
 - **Rollback**: each side runs its own player's controls at once, with a frame or two of delay, and guesses the
   other's. When the other's real controls differ, the game goes back to the last frame both knew (a save state
   kept with the save memory and the frame count, `Port::KeepGame`) and runs the frames again on the right controls:
@@ -114,11 +121,16 @@ the game repository's `online/`); with none, nothing about it is shown. Each gam
   NAT-PMP), then a relay (TURN) when the routers stop a direct connection.
 - **Both sides stay the same**: a hash of the game's memory and both processors (`Port::GameHash`) is compared every
   few seconds; a difference ends the match with a message. The Saturn here has no host clock, no threads and no
-  floating point, so a machine's run on one computer is the same on another.
+  floating point, so a machine's run on one computer is the same on another. A game's feature code must keep nothing
+  outside the game's memory that changes what it writes there: a rollback puts only the memory back (Honey's clothes
+  once kept the picture names it had replaced, and a rollback in arcade mode then split the two games).
 
 Checks:
 - `make check-online [FRAMES=… MOVIE=… BACK=EVERY:BACK]` (`tools/check_online.sh`): a movie run straight and again
-  going back BACK frames every EVERY frames must give the same game every frame. Fighters Megamix, 8,000 frames
+  going back BACK frames every EVERY frames must give the same game every frame. Then with every feature the host
+  shares on (a choice at its last, the Japanese disc given where `disc/jp/` has it), the frames first run with made-up
+  controls, as a wrong guess runs them, and run again with the real ones (`--rollback-test 4:8:1`): every fourth frame
+  the same as straight. Fighters Megamix, 8,000 frames
   (title, character select, two rounds, attract) going back 4 every 5: the same game, and the picture of each frame
   shown after a rollback the same byte for byte as the straight run's; Fighting Vipers, 6,000 frames, 5 every 7: the same.
 - Two copies on one computer, `--host PORT --net-service off` and `--join 127.0.0.1:PORT --net-service off` with

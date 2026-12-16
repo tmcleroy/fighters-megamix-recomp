@@ -31,6 +31,14 @@ public:
 
     // withStates: show the save state rows and the reset point's
     void Open(bool withStates);
+    // During an online match: the match's own menu, drawn over the game, which goes on for both players (the frontend
+    // draws it on the readout: hud.h, SetHudPanel). Its command row has Mute and Leave match (Action::Quit) and its one
+    // tab this player's own settings (NetShared: the picture's look, the touch controls, the online readout, the
+    // soundtrack); nothing that changes the game is in it.
+    void OpenMatch();
+    bool MatchOpen() const {
+        return m_match && m_menu.IsOpen();
+    }
     void Close() {
         m_menu.Close();
     }
@@ -56,9 +64,6 @@ public:
     bool touchEditable = false;
     // The "Mute" row: the frontend plays nothing while this is set (--mute starts with it set)
     bool muted = false;
-    // An online match is on (online.h): its rows of what the match shares (the host's settings, or off) can't be
-    // changed, and there are no save states, reset point or speed
-    bool inMatch = false;
     int Slot() const {
         return m_menu.Slot();
     }
@@ -120,6 +125,7 @@ private:
     void LoadHotkeys();
 
     recomp::Menu m_menu;
+    bool m_match = false; // (m_menu is the match's menu: OpenMatch)
     bool m_configured = false;
     bool m_withStates = true;
     recomp::Hotkeys m_hotkeys;

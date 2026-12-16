@@ -47,6 +47,8 @@ public:
     std::string GameName() const override;
     std::string SetName() const override;
     uint32_t BuildHash() const override;
+    std::vector<std::string> BuildParts() const override;
+    std::string CannotFollow(const std::map<std::string, int> &host) const override;
     int Feature(const std::string &name) const override;
     void SetFeatureForNow(const std::string &name, int value) override;
     bool CountsSets() const override;

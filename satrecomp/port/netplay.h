@@ -71,6 +71,17 @@ public:
     virtual std::string SetName() const = 0;  // the ROM set's name
     virtual uint32_t BuildHash() const = 0;   // the game's data and translation: two copies must have the same
     // The features: each one's value now, and set for this run only (not written to settings.ini)
+    // What the game is made of besides the program, in words, one line each (the discs: "Fighting Vipers (USA),
+    // GS-9101 V1.000"; an empty line for a second disc not there): when two copies' BuildHash differ, the refusal says
+    // which of these differs instead of only that the builds do
+    virtual std::vector<std::string> BuildParts() const { return {}; }
+    // Why this side can't play the match as the host's settings have it ("": it can), told on the host's welcome: a
+    // setting the host has on that changes the game and that this side can't follow (the Saturn's widescreen without
+    // the GPU video)
+    virtual std::string CannotFollow(const std::map<std::string, int> &host) const {
+        (void)host;
+        return {};
+    }
     virtual int Feature(const std::string &name) const = 0;
     virtual void SetFeatureForNow(const std::string &name, int value) = 0;
     FILE *hashFile = nullptr; // (--hash-log: each frame's hash once both players' controls for it are known)

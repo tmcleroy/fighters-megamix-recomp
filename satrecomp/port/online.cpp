@@ -79,8 +79,49 @@ uint32_t SaturnNetGame::BuildHash() const {
     return static_cast<uint32_t>(h);
 }
 
+// A disc in words, from its header: its title, product number, version and region ("FIGHTING VIPERS, GS-9101 V1.000, U")
+static std::string DiscInWords(const DiscFiles &disc) {
+    const std::vector<uint8_t> &area = disc.SystemArea();
+    auto field = [&](size_t at, size_t size) {
+        std::string text;
+        for (size_t i = at; i < at + size && i < area.size(); i++) {
+            text += (area[i] >= 0x20 && area[i] < 0x7F) ? static_cast<char>(area[i]) : ' ';
+        }
+        while (!text.empty() && text.back() == ' ') {
+            text.pop_back();
+        }
+        while (!text.empty() && text.front() == ' ') {
+            text.erase(text.begin());
+        }
+        return text;
+    };
+    std::string title = field(0x60, 112);
+    for (size_t at; (at = title.find("  ")) != std::string::npos;) {
+        title.erase(at, 1);
+    }
+    const std::string region = field(0x40, 10);
+    return title + " (" + field(0x20, 10) + " " + field(0x2A, 6) + (region.empty() ? "" : ", region " + region) + ")";
+}
+
+std::vector<std::string> SaturnNetGame::BuildParts() const {
+    // (BuildHash's discs in words: the game's, then the second, or nothing when it isn't there)
+    return {DiscInWords(port.discFiles), port.haveExtraDisc ? DiscInWords(port.extraDiscFiles) : std::string()};
+}
+
 int SaturnNetGame::Feature(const std::string &name) const {
     return satrecomp::FeatureSetting(name.c_str());
+}
+
+std::string SaturnNetGame::CannotFollow(const std::map<std::string, int> &host) const {
+    // (the host's widescreen lays the fights out wider, in the game's memory: this side must too, which needs the GPU
+    // video, the only one with widescreen)
+    const auto wide = host.find("widescreen");
+    if (wide != host.end() && wide->second && !port.gpu) {
+        return "The host plays in widescreen, which changes how the game lays out its fights, and this game has no widescreen "
+               "with its software video. Start it with the GPU video (the launcher's Display page), or ask the host to turn "
+               "widescreen off.";
+    }
+    return {};
 }
 
 void SaturnNetGame::SetFeatureForNow(const std::string &name, int value) {

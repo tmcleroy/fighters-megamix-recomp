@@ -1285,6 +1285,11 @@ void Port::NetStep(const uint16_t players[2], bool drawing, bool picture) {
     // not heard, and is drawn only where the frame shown next starts from it)
     pad[0] = players[0];
     pad[1] = players[1];
+    // (widescreen as the match has it, the host's: the game's sources lay fights out by it, so both sides alike from
+    // the first frame; it can't change during the match, NetShared)
+    if (gpu && satrecomp::FeatureOn("widescreen") != wideShown) {
+        ApplyWidescreen(!wideShown);
+    }
     if (!drawing) {
         satrecomp::SetRunningAhead(true);
     }
@@ -1664,7 +1669,7 @@ static void Usage(const char *argv0) {
             "  --host [PORT]          online play (port/netplay.h): host a match (the code is shown), as player 1\n"
             "  --join CODE|ADDRESS    ... join one, as player 2. --net-name NAME, --net-list (in the lobby), --net-delay N,\n"
             "                         --net-service URL|off, --net-relay on|only|off, --net-forward on|off, --net-fake LAG:JITTER:LOSS\n"
-            "  --rollback-test E:B    headless: every E frames put the game back B frames and run on (online play's rollback)\n",
+            "  --rollback-test E:B[:1] headless: every E frames put the game back B frames and run on (online play's rollback); :1 first runs them with made-up controls\n",
             argv0);
 }
 
@@ -1705,13 +1710,22 @@ namespace {
     // PutGameBack, NetStep). The hash log has the game's hash (Port::GameHash) after each frame shown; with 0:0, none put
     // back, it must be the same
     void RollbackTest(port::Port &p, const std::string &spec) {
-        uint64_t every = 0, back = 0;
-        sscanf(spec.c_str(), "%llu:%llu", reinterpret_cast<unsigned long long *>(&every), reinterpret_cast<unsigned long long *>(&back));
+        // (EVERY:BACK:GUESS, GUESS 1: the frames are first run with made-up controls, as a wrong guess of the other
+        // side's is, and the rollback runs them with the real ones; with EVERY at most BACK every frame is run again,
+        // and the hashes of the frames that are multiples of EVERY must be the same as without rollbacks)
+        uint64_t every = 0, back = 0, guess = 0;
+        sscanf(spec.c_str(), "%llu:%llu:%llu", reinterpret_cast<unsigned long long *>(&every), reinterpret_cast<unsigned long long *>(&back),
+               reinterpret_cast<unsigned long long *>(&guess));
+        uint32_t made = 0x12345678;
         std::vector<std::vector<uint8_t>> kept(back + 1);
         uint64_t rollbacks = 0;
         while ((p.opt.frames == 0 || p.frame < p.opt.frames) && !p.quit) {
             const auto pads = MoviePads(p.playMovie, p.frame);
-            const uint16_t players[2] = {pads.first, pads.second};
+            uint16_t players[2] = {pads.first, pads.second};
+            if (guess && every && back) {
+                made ^= made << 13, made ^= made >> 17, made ^= made << 5;
+                players[0] = static_cast<uint16_t>(made), players[1] = static_cast<uint16_t>(made >> 16);
+            }
             p.KeepGame(kept[p.frame % (back + 1)]);
             p.NetStep(players, true, true);
             // (--shot-every N: the picture of every frame after one that is a multiple of N, the first shown after a

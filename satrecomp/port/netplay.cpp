@@ -50,16 +50,25 @@ NetShare NetShared(const std::string &name, const std::string &category) {
             return NetShare::Off;
         }
     }
-    if (category == "Online" || category == "Sound" || category == "Display" || category == "Arcade monitor" || category == "Controls") {
-        // (what this machine shows and plays, and how its controls are read; widescreen draws more at the sides and
-        // leaves the game's memory as it is: each player's own)
-        return NetShare::Own;
+    // Each player's own: only what is shown to that player and how their controls are read, each checked to leave the
+    // game's memory as it is (tools/check_online.sh's own-settings runs; a picture or sound the game never reads back).
+    // Not widescreen (the game's sources lay fights out wider: its memory changes) nor a free camera (it turns the
+    // game's own camera while the view is made, from this machine's stick): those are the host's, or off.
+    static const char *const kOwn[] = {"display_scaling", "display_shape", "display_shader", "window_size", "display_borderless", "crt_output",
+                                       "crt_display", "touch_controls", "custom_soundtrack", "online_ping", "online_delay", "online_hide_names"};
+    for (const char *own : kOwn) {
+        if (name == own) {
+            return NetShare::Own;
+        }
+    }
+    if (name == "widescreen") {
+        return NetShare::Host; // (both laid out as the host's: switched from the match's first frame, Port::NetStep)
     }
     if (category == "Game" || category == "Modes" || category == "Cheats") {
         // (what changes the game: the rounds, the modes' choices, unlocks: both alike, the host's)
         return NetShare::Host;
     }
-    return NetShare::Off; // (training mode and its pages)
+    return NetShare::Off; // (training mode and its pages, the free camera, anything else not named above)
 }
 
 bool Netplay::Option(int argc, char **argv, int &i, Settings &s, bool &online) {
@@ -185,6 +194,49 @@ namespace {
             return s;
         }
     };
+
+    // What a game is made of besides the program (NetGame::BuildParts), as the hello carries it: one line each
+    std::string JoinParts(const std::vector<std::string> &parts) {
+        std::string text;
+        for (const std::string &part : parts) {
+            text += part + "\n";
+        }
+        return text;
+    }
+
+    std::vector<std::string> SplitParts(const std::string &text) {
+        std::vector<std::string> parts;
+        size_t from = 0;
+        for (size_t at; (at = text.find('\n', from)) != std::string::npos; from = at + 1) {
+            parts.push_back(text.substr(from, at - from));
+        }
+        return parts;
+    }
+
+    // Which part differs, in words for both players ("" when none can be named: an older copy sent no parts, or the
+    // parts are the same and the programs differ). Part 0 is the game's disc, the rest second discs it reads from.
+    std::string PartsDiffer(const std::vector<std::string> &joining, const std::vector<std::string> &host) {
+        if (joining.empty() || joining.size() != host.size()) {
+            return {};
+        }
+        for (size_t i = 0; i < host.size(); i++) {
+            if (joining[i] == host[i]) {
+                continue;
+            }
+            if (i == 0) {
+                return "The two players have different discs of the game: the host " + host[0] + ", the joining player " + joining[0] +
+                       ". Both need the same one.";
+            }
+            if (joining[i].empty() || host[i].empty()) {
+                const std::string &disc = host[i].empty() ? joining[i] : host[i];
+                return std::string(host[i].empty() ? "The joining player" : "The host") + " has the second disc, " + disc + ", beside the game's and " +
+                       (host[i].empty() ? "the host" : "the joining player") + " doesn't. It adds to the game, so both need it, or neither: " +
+                       "put a copy beside " + (host[i].empty() ? "the host's" : "the joining player's") + " disc, or take it away from the other.";
+            }
+            return "The two players have different second discs: the host " + host[i] + ", the joining player " + joining[i] + ". Both need the same one.";
+        }
+        return {};
+    }
 
     // A match's code as the service keeps it ("K7QM2X"), from what was typed ("k7q-m2x"), or "" if it is not one
     // (an address has a dot or a colon)
@@ -695,6 +747,7 @@ bool Netplay::Begin(NetGame &game, std::string &error) {
         hello.U32(build);
         hello.Text(kVersion);
         hello.Text(settings.name);
+        hello.Text(JoinParts(game.BuildParts())); // (after the name: a copy that sends none is still read)
         greeting = hello.out;
         // A match's code (K7Q-M2X: six letters and digits), or the host's address
         joinCode = CodeOf(settings.address);
@@ -1225,6 +1278,7 @@ int Netplay::Waiting(NetGame &game, std::string &error) {
                 const uint32_t theirs = in.U32();
                 const std::string version = in.Text();
                 const std::string name = in.Text();
+                const std::string parts = in.Text();
                 std::string why;
                 if (protocol == kProtocol && version != kVersion) {
                     why = "The other player has version " + version + " and this one " + kVersion + ": both need the same version.";
@@ -1233,7 +1287,10 @@ int Netplay::Waiting(NetGame &game, std::string &error) {
                 } else if (theirGame != gameId) {
                     why = "The other player started " + theirGame + ", this side " + gameId + ".";
                 } else if (theirs != build) {
-                    why = "The two copies of the game are different builds: use the same release on both.";
+                    why = PartsDiffer(SplitParts(parts), game.BuildParts());
+                    if (why.empty()) {
+                        why = "The two copies of the game are different builds: use the same release on both.";
+                    }
                 }
                 if (!why.empty()) {
                     Writer refuse(kRefuse);
@@ -1263,6 +1320,13 @@ int Netplay::Waiting(NetGame &game, std::string &error) {
             } else if (found && from == peer && packet[4] == kBye) {
                 found = false; // (they left before it began)
                 chunksHad = 0;
+            } else if (found && from == peer && packet[4] == kRefuse) {
+                // (their game can't play the match as this one is set: said on the waiting screen, and still hosting)
+                found = false;
+                chunksHad = 0;
+                const std::string why = in.Text();
+                fprintf(stderr, "online: a player could not join: %s\n", why.c_str());
+                waiting = "A player could not join. " + why;
             }
         }
         if (got >= 0) {
@@ -1414,6 +1478,16 @@ int Netplay::Waiting(NetGame &game, std::string &error) {
             at = comma + 1;
         }
         Settle(game, false, host);
+        if (const std::string cannot = game.CannotFollow(host); !cannot.empty()) {
+            // (the host told why too: its match ends with these words)
+            Writer refuse(kRefuse);
+            refuse.Text("The other player's game can't play the match as yours is set: " + cannot);
+            for (int n = 0; n < 3; n++) {
+                socket.Send(peer, refuse.out.data(), refuse.out.size());
+            }
+            error = cannot;
+            return -1;
+        }
         stateSize = in.U32();
         state.assign(in.U32(), 0);
         if (!in.ok || stateSize == 0 || state.empty() || state.size() > (16u << 20)) {
@@ -1828,7 +1902,15 @@ void Netplay::Frame(NetGame &game, uint16_t controls, bool hold) {
                     set.Score(0), set.Score(1), set.Winner() >= 0 ? " complete" : "");
         }
         if (game.hashFile) {
-            fprintf(game.hashFile, "%llu %08x\n", static_cast<unsigned long long>(at + 1), k.hash);
+            // (SATRECOMP_INPUT_LOG=1, checks: the two players' controls the frame was run with, player 1's first)
+            static const bool inputLog = getenv("SATRECOMP_INPUT_LOG") != nullptr;
+            if (inputLog) {
+                const uint16_t mine = localInput[at % kInputs], theirs = remoteInput[at % kInputs];
+                fprintf(game.hashFile, "%llu %08x %04x %04x\n", static_cast<unsigned long long>(at + 1), k.hash, local == 0 ? mine : theirs,
+                        local == 0 ? theirs : mine);
+            } else {
+                fprintf(game.hashFile, "%llu %08x\n", static_cast<unsigned long long>(at + 1), k.hash);
+            }
         }
         if ((at + 1) % kHashEvery == 0) {
             ourHashes[at + 1] = k.hash;
