@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Custom music volume** (Sound): how loud a custom soundtrack plays beside the game's effects and voices, from 100% down to
+  off, changed as you play and kept in the settings. It is on top of any `volume` in `soundtrack.ini`.
+- **Text and UI scale** in the launcher, and the launcher and menu in Korean.
+
 ## 0.4.0
 
 - **Online play with rollback**: host or join from the launcher's new Online page (a match's code, the lobby, an
