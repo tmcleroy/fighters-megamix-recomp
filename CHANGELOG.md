@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Mono sound** (Sound): left and right played together, the same in both ears, so that with one earbud in nothing is
+  missed. Recordings stay stereo.
 - **The game's program opened directly** (not from the launcher) plays with the launcher's saved disc and settings. If the
   disc is missing, the launcher opens its setup page.
 - **The sticks can be given to any action**: each way of the right stick, and of the left one, in the launcher's
