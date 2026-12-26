@@ -143,11 +143,21 @@ static void RegisterPortFeatures() {
                              "The picture drawn through one of RetroArch's shaders, at the Saturn's own resolution. CRT Geom: a "
                              "curved television. CRT Lottes and CRT Guest: flat screens, sharp and bright. CRT Royale: the "
                              "closest to a real screen's glass and the slowest. CRT Light: lines and a faint mask, for a slow "
-                             "computer. Scanlines: the lines alone, light, strong, as an OSSC draws them, or dark. xBRZ and "
+                             "computer. "
+                             "CRT DOS (by Retro Crisis, for a 4K screen): a sharp computer monitor, "
+                             "clean, dirty (softer, the colours bleeding) or with scanlines. "
+                             "Scanlines: the lines alone, light, strong, as an OSSC draws them, or dark. xBRZ and "
                              "ScaleFX: the pixels' edges made smooth lines and curves. Your own: the first .slangp preset in "
                              "the shaders folder beside the game's settings. The picture's shape stays as set.",
-                             0, {"Off", "CRT Geom", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light", "Scanlines: light",
-                                 "Scanlines: strong", "Scanlines: OSSC", "Scanlines: dark", "xBRZ", "ScaleFX", "Your own"}});
+                             0, {"Off", "CRT Geom", "CRT Lottes", "CRT Royale", "CRT Guest", "CRT Light",
+                                 "CRT DOS: clean", "CRT DOS: dirty", "CRT DOS: scanlines", "Scanlines: light",
+                                 "Scanlines: strong", "Scanlines: OSSC", "Scanlines: dark", "xBRZ", "ScaleFX", "Your own"},
+                             // (kept by name since the CRT DOS presets came in among them: a saved number means what it did)
+                             {"off", "crt", "crt-lottes", "crt-royale", "crt-guest", "crt-light",
+                              "crt-dos-clean", "crt-dos-dirty", "crt-dos-scanlines",
+                              "scanlines-light", "scanlines-strong", "scanlines-ossc", "scanlines-dark", "xbrz", "scalefx", "your-own"},
+                             {"off", "crt", "crt-lottes", "crt-royale", "crt-guest", "crt-light",
+                              "scanlines-light", "scanlines-strong", "scanlines-ossc", "scanlines-dark", "xbrz", "scalefx", "your-own"}});
     // (mono_sound: mono_sound.h, in the frontend; only what is heard, so it is each player's own online)
     game.features.push_back({"mono_sound", "Sound", "Mono sound",
                              "Left and right played together, the same in both ears, so that with one earbud in you hear everything (many "
@@ -173,6 +183,10 @@ static void RegisterPortFeatures() {
     // (online play, port/online.h: what a match shows over the picture, each player's own; and the set, the host's choice,
     // for a game that says who won a match. Set on the launcher)
     if (Netplay::kOffered) {
+        game.features.push_back({"overlay_text", "Display", "Overlay text",
+                                 "The size of what an online match writes over the game: the names, the score, the ping and the input "
+                                 "delay. A line that doesn't fit is drawn smaller.",
+                                 0, {"Medium", "Large", "Extra large", "Small"}});
         game.features.push_back({"online_ping", "Online", "Ping",
                                  "In an online match, at the bottom of the picture: the time a packet takes to the other player's "
                                  "machine and back.",
@@ -229,7 +243,10 @@ void FollowSoundtrack(Soundtrack &soundtrack) {
 }
     const char *const kShaderPresets[] = {
         "crt/crt-geom-mini.slangp", "crt/crt-lottes.slangp", "crt/crt-royale.slangp", "crt/crt-guest-advanced-fast.slangp",
-        "crt/zfast-crt.slangp", "scanlines/scanline-fract.slangp", "pixel-art-scaling/sharp-bilinear-scanlines.slangp",
+        "crt/zfast-crt.slangp",
+        "retro-crisis/crt-dos-clean.slangp", "retro-crisis/crt-dos-dirty.slangp",
+        "retro-crisis/crt-dos-scanlines.slangp",
+        "scanlines/scanline-fract.slangp", "pixel-art-scaling/sharp-bilinear-scanlines.slangp",
         "scanlines/ossc.slangp", "scanlines/integer-scaling-scanlines.slangp",
         "edge-smoothing/xbrz/xbrz-freescale-multipass.slangp", "edge-smoothing/scalefx/scalefx.slangp",
     };
@@ -1131,7 +1148,7 @@ std::string Port::StatePath(int slot) const {
 
 #ifdef SATRECOMP_OWN_MACHINE
 namespace {
-    constexpr uint32_t kStateMagic = 0x53525354, kStateVersion = 9; // (9: the CD music's place for a custom soundtrack)
+    constexpr uint32_t kStateMagic = 0x53525354, kStateVersion = 10; // (10: the CD drive's filters and directories, and the SH-2 watchdog timer)
 
     // Everything a later moment depends on, in one order for writing and reading
     void StateOf(Port &port, satrecomp::Archive &ar) {
