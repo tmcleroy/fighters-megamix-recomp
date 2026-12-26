@@ -5,6 +5,13 @@
 - **Overlay text** (Display): what an online match writes over the game (the names, the score, the ping and the input delay) in
   Small, Medium (the usual), Large or Extra large letters, with a dark outline, so they read on a CRT too. The match's code to
   give is as large as fits. The Frame time graph's numbers are larger too.
+- **CRT DOS shaders** (Shader): three of Retro Crisis' presets, a sharp computer monitor made for a 4K screen: clean, dirty
+  (softer, the colours bleeding) and with scanlines.
+- **Save states made before this version don't load**: what a state holds has changed.
+- **The in-game menu in your own colours**: a cog beside Resume opens eight themes and every colour of the menu, each set on
+  a colour wheel or typed as red, green and blue or hex. **Export theme** writes them to a JSON file, which works in any of
+  these ports; to import one, put it in the `menu_themes` folder or drop it on the open menu.
+- **Android TV**: the app is listed among a TV's apps, with a picture of its own.
 - **Mono sound** (Sound): left and right played together, the same in both ears, so that with one earbud in nothing is
   missed. Recordings stay stereo.
 - **The game's program opened directly** (not from the launcher) plays with the launcher's saved disc and settings. If the
