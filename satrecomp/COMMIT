@@ -1,12 +1,12 @@
 # A copy of the satrecomp toolkit, made by its tools/sync-toolkit.sh. Do not change it here.
-commit 26faa212554585aa177e3a2e791ef1bac52534de
+commit dff0f0926182d46d360d9ece1d1514afcd5185ba
 87feb3b2ade3dc944b5e7005da6608ee27e6aad48a36a399acddac2c1fc2a921  .gitignore
 3b83b8a18e8c596b32f295a84a51feb0feebda588506eabf6aa44c3b9a622c6a  CMakeLists.txt
 8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903  LICENSE
 680a555a750b1e15e289c9ccaf06a3894cb63aaf1046ac47956289a32ee149f2  README.md
 d05dc15892c51f851243815a282594b2f82f82cf0eea391a4fa2b07d08455d11  android/.gitignore
 6ab788f7dd941c950c1fa8d7ecbf3f22712a284dce1e74d80ff750bc2fb0b927  android/app/build.gradle
-72f79416825d9b08dc772f48784efdc20445ed0bb5261b51a3b60721ea06802d  android/app/src/main/AndroidManifest.xml
+c51be3001bf1e950775f19460f17909dc2f3475ce304c75472877fc43e25c9b6  android/app/src/main/AndroidManifest.xml
 e629fa992fafcebd4dca9ca5e0096f52577a7c6b5b0c1a12bc43446a64daeaf5  android/app/src/main/java/io/github/tmcleroy/satrecomp/Curl.java
 382a06742b9db0b08fbd3d8b6758a3e7982a82f1f0a2b65e99d49707e6092169  android/app/src/main/java/io/github/tmcleroy/satrecomp/GameActivity.java
 17bb48fbb3a1b234fdeef227e74dbd3958e42d522819a4db563e093c6a37216f  android/app/src/main/java/io/github/tmcleroy/satrecomp/LauncherActivity.java
@@ -14,6 +14,7 @@ cbedeba797908363fa819eb26acfed5037ad57c01452c5dd1d4b45b30f2dd97c  android/app/sr
 7862de41c10eb1301c048681a27d33ee1825f523098ac13cdf8b1c24a6f84df2  android/app/src/main/java/io/github/tmcleroy/satrecomp/UpdateProvider.java
 a59eccdcab6238adb088bb251de02f21fe126d29b7493f6f3750f8de46dcc0b9  android/app/src/main/res/drawable/ic_launcher_background.xml
 d72d2f7ee563c5ef9083256ea2ecfa5afc01f22a2f9db8a3a00bb6ad0c5ead90  android/app/src/main/res/drawable/ic_launcher_foreground.xml
+655673dfb15ce7bd4bd7244a5452aedf6eced08364e2937e57a9a9360a56e0a8  android/app/src/main/res/drawable/tv_banner.xml
 1c832bf194d8eecd439a92bcced0df144c9f566b934b3d7865e983d8ee8dbdeb  android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 39a8e1bdd756915b774b9ab09920be637892115c323fb1a15b365bcac5cc19f8  android/app/src/main/res/values/styles.xml
 71b6a9c52dc703c26c4a234ef9e5ac755ebc1eaa408bf9a4a9eb4b5cee9d7455  android/build.gradle
